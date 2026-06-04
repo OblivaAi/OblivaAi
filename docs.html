@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Obliva – API Docs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{--bg:#141610;--bg2:#1a1c14;--bg3:#0e100a;--gold:#c9a96e;--blue:#4a7fd4;--text:#e8e4d9;--muted:#8a8778;--dim:#5a5a4a;--border:rgba(255,255,255,.07);--green:#55aa77;--red:#f07178;--purple:#c792ea;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;}
+.sidebar{width:240px;flex-shrink:0;background:var(--bg3);border-right:1px solid var(--border);height:100vh;position:sticky;top:0;overflow-y:auto;padding:0 0 60px;}
+.sidebar::-webkit-scrollbar{width:4px;} .sidebar::-webkit-scrollbar-thumb{background:rgba(255,255,255,.08);border-radius:2px;}
+.sidebar-logo{display:flex;align-items:center;gap:10px;padding:18px 16px 14px;border-bottom:1px solid var(--border);}
+.sidebar-logo span{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:400;}
+.sidebar-section{padding:16px 16px 6px;font-size:10px;letter-spacing:.12em;color:var(--dim);text-transform:uppercase;}
+.sidebar-link{display:block;padding:7px 16px;font-size:12px;color:var(--muted);text-decoration:none;transition:all .15s;border-left:2px solid transparent;cursor:pointer;}
+.sidebar-link:hover{color:var(--text);background:rgba(255,255,255,.03);}
+.sidebar-link.active{color:var(--blue);border-left-color:var(--blue);background:rgba(74,127,212,.06);}
+.main{flex:1;min-width:0;}
+nav{display:flex;align-items:center;justify-content:space-between;padding:12px 48px;border-bottom:1px solid var(--border);background:rgba(14,16,10,.9);position:sticky;top:0;z-index:10;backdrop-filter:blur(12px);}
+nav a{font-size:13px;color:var(--muted);text-decoration:none;transition:color .2s;}
+nav a:hover{color:var(--text);}
+.nav-btns{display:flex;gap:8px;}
+.nbtn{padding:6px 14px;border-radius:7px;font-size:12px;text-decoration:none;transition:all .2s;}
+.nbtn-ghost{background:rgba(255,255,255,.06);color:var(--text);border:1px solid var(--border);}
+.nbtn-ghost:hover{background:rgba(255,255,255,.1);}
+.nbtn-blue{background:var(--blue);color:#fff;}
+.nbtn-blue:hover{background:#5a8fe4;}
+.doc-header{background:linear-gradient(135deg,#1a2214,#0e1408);padding:48px 48px 40px;border-bottom:1px solid var(--border);}
+.doc-header .badge{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--blue);margin-bottom:10px;}
+.doc-header h1{font-family:'Cormorant Garamond',serif;font-size:38px;font-weight:300;margin-bottom:10px;}
+.doc-header p{color:var(--muted);font-size:14px;line-height:1.7;max-width:580px;}
+.doc-content{padding:40px 48px;max-width:860px;}
+.doc-section{margin-bottom:52px;scroll-margin-top:60px;}
+.doc-section h2{font-family:'Cormorant Garamond',serif;font-size:26px;font-weight:400;margin-bottom:8px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+.doc-section h3{font-size:14px;font-weight:500;margin:20px 0 8px;color:var(--text);}
+.doc-section p{font-size:13px;color:var(--muted);line-height:1.8;margin-bottom:12px;}
+.code-wrap{background:#080a06;border:1px solid var(--border);border-radius:10px;overflow:hidden;margin:12px 0;}
+.code-header{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;background:rgba(255,255,255,.03);border-bottom:1px solid var(--border);}
+.code-lang{font-size:10px;color:var(--dim);letter-spacing:.08em;text-transform:uppercase;}
+.ccopy{font-size:11px;color:var(--muted);background:none;border:none;cursor:pointer;padding:2px 8px;border-radius:4px;transition:all .2s;font-family:'DM Sans',sans-serif;}
+.ccopy:hover{color:var(--text);background:rgba(255,255,255,.06);}
+pre{padding:16px;overflow-x:auto;font-size:12px;line-height:1.85;font-family:'Courier New',monospace;}
+.kw{color:#c792ea;} .fn{color:#82aaff;} .str{color:#c3e88d;} .cm{color:#4a6040;font-style:italic;} .num{color:#f78c6c;} .prop{color:#f07178;}
+.lang-tabs{display:flex;gap:0;border-bottom:1px solid var(--border);overflow-x:auto;}
+.lang-tab{padding:7px 14px;font-size:11px;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;background:none;border-top:none;border-left:none;border-right:none;font-family:'DM Sans',sans-serif;white-space:nowrap;}
+.lang-tab.active{color:var(--blue);border-bottom-color:var(--blue);}
+.code-panel{display:none;} .code-panel.active{display:block;}
+.param-table{width:100%;border-collapse:collapse;font-size:12px;margin:12px 0;}
+.param-table th{text-align:left;padding:8px 12px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);border-bottom:1px solid var(--border);font-weight:500;}
+.param-table td{padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.03);vertical-align:top;}
+.param-table tr:last-child td{border-bottom:none;}
+.pn{color:var(--text);font-family:'Courier New',monospace;font-size:11px;}
+.pt{color:var(--gold);font-size:10px;font-family:'Courier New',monospace;}
+.preq{color:var(--green);font-size:10px;padding:1px 6px;border-radius:8px;background:rgba(85,170,119,.1);}
+.popt{color:var(--dim);font-size:10px;}
+.pd{color:var(--muted);font-size:12px;line-height:1.5;}
+.ep{display:flex;align-items:center;gap:10px;background:#080a06;border:1px solid var(--border);border-radius:8px;padding:12px 16px;margin:10px 0;}
+.meth{font-size:10px;font-weight:600;padding:2px 7px;border-radius:4px;letter-spacing:.06em;}
+.mpost{background:rgba(74,127,212,.15);color:#82aaff;}
+.mget{background:rgba(85,170,119,.15);color:#55aa77;}
+.mdel{background:rgba(229,85,85,.15);color:#f07178;}
+.mpatch{background:rgba(201,169,110,.15);color:#c9a96e;}
+.ep-path{font-family:'Courier New',monospace;font-size:12px;color:var(--text);}
+.ep-desc{font-size:11px;color:var(--muted);margin-left:auto;}
+.alert{border-radius:8px;padding:10px 14px;font-size:12px;line-height:1.6;margin:12px 0;display:flex;gap:8px;align-items:flex-start;}
+.a-info{background:rgba(74,127,212,.07);border:1px solid rgba(74,127,212,.18);color:#7ab0e8;}
+.a-warn{background:rgba(201,169,110,.07);border:1px solid rgba(201,169,110,.18);color:var(--gold);}
+.a-ok{background:rgba(85,170,119,.07);border:1px solid rgba(85,170,119,.18);color:var(--green);}
+.cards{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:16px 0;}
+.card{background:#080a06;border:1px solid var(--border);border-radius:8px;padding:14px;}
+.card-icon{font-size:18px;margin-bottom:6px;}
+.card-title{font-size:12px;font-weight:500;margin-bottom:3px;}
+.card-desc{font-size:11px;color:var(--muted);}
+.try-panel{background:#080a06;border:1px solid var(--border);border-radius:10px;padding:18px;margin:16px 0;}
+.try-panel h4{font-size:12px;font-weight:500;margin-bottom:12px;color:var(--text);}
+.try-row{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap;}
+.ti{flex:1;min-width:120px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:6px;padding:8px 11px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:12px;outline:none;}
+.ti:focus{border-color:rgba(74,127,212,.4);}
+.ti::placeholder{color:var(--dim);}
+.tbtn{background:var(--blue);color:#fff;border:none;border-radius:6px;padding:8px 16px;font-family:'DM Sans',sans-serif;font-size:12px;cursor:pointer;white-space:nowrap;}
+.tbtn:hover{background:#5a8fe4;} .tbtn:disabled{opacity:.5;cursor:not-allowed;}
+.tresult{background:#050705;border-radius:6px;padding:12px;font-family:'Courier New',monospace;font-size:11px;line-height:1.8;color:#8a9a78;margin-top:10px;min-height:50px;white-space:pre-wrap;word-break:break-all;max-height:280px;overflow-y:auto;}
+.tier-xs{background:rgba(85,170,119,.12);color:#55aa77;padding:2px 7px;border-radius:8px;font-size:10px;font-weight:600;}
+.tier-s{background:rgba(74,127,212,.12);color:#82aaff;padding:2px 7px;border-radius:8px;font-size:10px;font-weight:600;}
+.tier-m{background:rgba(201,169,110,.12);color:#c9a96e;padding:2px 7px;border-radius:8px;font-size:10px;font-weight:600;}
+.tier-l{background:rgba(229,85,85,.12);color:#f07178;padding:2px 7px;border-radius:8px;font-size:10px;font-weight:600;}
+code.ic{background:rgba(255,255,255,.08);padding:1px 5px;border-radius:3px;font-size:11px;font-family:'Courier New',monospace;}
+@media(max-width:768px){.sidebar{display:none;}.doc-header,.doc-content{padding:24px 20px;}.cards{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="sidebar-logo">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="22" height="22">
+      <g transform="translate(50,50)">
+        <g transform="rotate(0)"><polygon points="-3,-10 4,-14 1,-42 -7,-35" fill="#d4cfc5"/></g>
+        <g transform="rotate(40)"><polygon points="-3,-10 4,-14 1,-42 -7,-35" fill="#c0bbb1"/></g>
+        <g transform="rotate(80)"><polygon points="-3,-10 4,-14 1,-42 -7,-35" fill="#d4cfc5"/></g>
+        <g transform="rotate(120)"><polygon points="-3,-10 4,-14 1,-42 -7,-35" fill="#c0bbb1"/></g>
+        <g transform="rotate(160)"><polygon points="-3,-10 4,-14 1,-42 -7,-35" fill="#d4cfc5"/></g>
+        <g transform="rotate(200)"><polygon points="-3,-10 4,-14 1,-42 -7,-35" fill="#c0bbb1"/></g>
+        <g transform="rotate(240)"><polygon points="-3,-10 4,-14 1,-42 -7,-35" fill="#d4cfc5"/></g>
+        <g transform="rotate(280)"><polygon points="-3,-10 4,-14 1,-42 -7,-35" fill="#c0bbb1"/></g>
+        <g transform="rotate(320)"><polygon points="-3,-10 4,-14 1,-42 -7,-35" fill="#d4cfc5"/></g>
+      </g>
+    </svg>
+    <span>Obliva API</span>
+  </div>
+
+  <div class="sidebar-section">Overview</div>
+  <a class="sidebar-link active" onclick="scrollTo('intro')">Introduction</a>
+  <a class="sidebar-link" onclick="scrollTo('auth')">Authentication</a>
+  <a class="sidebar-link" onclick="scrollTo('quickstart')">Quickstart</a>
+
+  <div class="sidebar-section">Text & Chat</div>
+  <a class="sidebar-link" onclick="scrollTo('chat')">Chat Completions</a>
+  <a class="sidebar-link" onclick="scrollTo('streaming')">Streaming</a>
+  <a class="sidebar-link" onclick="scrollTo('venice-params')">Obliva Parameters</a>
+  <a class="sidebar-link" onclick="scrollTo('websearch')">Web Search</a>
+
+  <div class="sidebar-section">Image</div>
+  <a class="sidebar-link" onclick="scrollTo('img-gen')">Image Generation</a>
+  <a class="sidebar-link" onclick="scrollTo('img-edit')">Image Editing</a>
+  <a class="sidebar-link" onclick="scrollTo('img-upscale')">Image Upscaling</a>
+  <a class="sidebar-link" onclick="scrollTo('img-bg')">Background Removal</a>
+
+  <div class="sidebar-section">Audio</div>
+  <a class="sidebar-link" onclick="scrollTo('tts')">Text-to-Speech</a>
+  <a class="sidebar-link" onclick="scrollTo('stt')">Speech-to-Text</a>
+  <a class="sidebar-link" onclick="scrollTo('music')">Music Generation</a>
+
+  <div class="sidebar-section">Video</div>
+  <a class="sidebar-link" onclick="scrollTo('video')">Video Generation</a>
+  <a class="sidebar-link" onclick="scrollTo('video-transcribe')">Video Transcription</a>
+
+  <div class="sidebar-section">Tools</div>
+  <a class="sidebar-link" onclick="scrollTo('embeddings')">Embeddings</a>
+  <a class="sidebar-link" onclick="scrollTo('webscrape')">Web Scrape</a>
+  <a class="sidebar-link" onclick="scrollTo('textparser')">Text Parser</a>
+  <a class="sidebar-link" onclick="scrollTo('crypto')">Crypto RPC</a>
+
+  <div class="sidebar-section">Management</div>
+  <a class="sidebar-link" onclick="scrollTo('models-list')">List Models</a>
+  <a class="sidebar-link" onclick="scrollTo('characters')">Characters</a>
+  <a class="sidebar-link" onclick="scrollTo('apikeys')">API Keys</a>
+  <a class="sidebar-link" onclick="scrollTo('billing')">Billing</a>
+
+  <div class="sidebar-section">Reference</div>
+  <a class="sidebar-link" onclick="scrollTo('ratelimits')">Rate Limiting</a>
+  <a class="sidebar-link" onclick="scrollTo('errors')">Error Codes</a>
+  <a class="sidebar-link" onclick="scrollTo('tryit')">Try It Live</a>
+</div>
+
+<div class="main">
+  <nav>
+    <div style="display:flex;gap:16px;align-items:center;">
+      <a href="index.html">← Obliva</a>
+      <a href="chat.html">Chat</a>
+      <a href="models.html">Models</a>
+    </div>
+    <div class="nav-btns">
+      <a href="https://obliva.ai/settings/api" target="_blank" class="nbtn nbtn-ghost">Get API Key</a>
+      <a href="chat.html" class="nbtn nbtn-blue">Try Chat →</a>
+    </div>
+  </nav>
+
+  <div class="doc-header">
+    <div class="badge">API REFERENCE</div>
+    <h1>Obliva API Documentation</h1>
+    <p>Powered by Obliva AI — OpenAI-compatible REST API for text, image, audio, video, embeddings, and developer tools. Private inference with zero data retention.</p>
+  </div>
+
+  <div class="doc-content">
+
+    <!-- INTRO -->
+    <div class="doc-section" id="intro">
+      <h2>Introduction</h2>
+      <p>The Obliva API is built on Obliva AI's infrastructure — a privacy-first, uncensored AI platform. It is fully compatible with the OpenAI API spec, so any OpenAI SDK works out of the box by changing the base URL.</p>
+      <div class="alert a-info">
+        <span>ℹ️</span>
+        <span>Base URL: <code class="ic">https://api.obliva.ai/api/v1</code></span>
+      </div>
+      <div class="cards">
+        <div class="card"><div class="card-icon">🔒</div><div class="card-title">Zero Data Retention</div><div class="card-desc">No training on your prompts, no logs stored</div></div>
+        <div class="card"><div class="card-icon">⚡</div><div class="card-title">OpenAI Compatible</div><div class="card-desc">Drop-in replacement for any OpenAI SDK</div></div>
+        <div class="card"><div class="card-icon">🌐</div><div class="card-title">Web Search Built-in</div><div class="card-desc">Real-time search for any model</div></div>
+        <div class="card"><div class="card-icon">🖼️</div><div class="card-title">Image Generation</div><div class="card-desc">Flux, SD3.5, GPT-Image and more</div></div>
+        <div class="card"><div class="card-icon">🎵</div><div class="card-title">Audio & Music</div><div class="card-desc">TTS, STT, music generation</div></div>
+        <div class="card"><div class="card-icon">🎬</div><div class="card-title">Video Generation</div><div class="card-desc">Text-to-video and image-to-video</div></div>
+      </div>
+    </div>
+
+    <!-- AUTH -->
+    <div class="doc-section" id="auth">
+      <h2>Authentication</h2>
+      <p>All requests require a Bearer API key. Get yours at <a href="https://obliva.ai/settings/api" target="_blank" style="color:var(--blue);">obliva.ai/settings/api</a></p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">HTTP Header</span></div>
+        <pre><span class="prop">Authorization</span>: Bearer YOUR_VENICE_API_KEY</pre>
+      </div>
+      <div class="alert a-warn"><span>⚠️</span><span>Never expose your API key in client-side code. Use environment variables or a backend proxy.</span></div>
+    </div>
+
+    <!-- QUICKSTART -->
+    <div class="doc-section" id="quickstart">
+      <h2>Quickstart</h2>
+      <p>Send your first request using any OpenAI-compatible SDK — just point the base URL to Obliva.</p>
+      <div class="code-wrap">
+        <div class="lang-tabs">
+          <button class="lang-tab active" onclick="tab(this)">JavaScript</button>
+          <button class="lang-tab" onclick="tab(this)">Python</button>
+          <button class="lang-tab" onclick="tab(this)">cURL</button>
+        </div>
+        <div class="code-panel active"><pre><span class="kw">import</span> OpenAI <span class="kw">from</span> <span class="str">"openai"</span>;
+<span class="kw">const</span> client = <span class="kw">new</span> <span class="fn">OpenAI</span>({ apiKey: <span class="str">"YOUR_KEY"</span>, baseURL: <span class="str">"https://api.obliva.ai/api/v1"</span> });
+<span class="kw">const</span> res = <span class="kw">await</span> client.chat.completions.<span class="fn">create</span>({
+  model: <span class="str">"venice-uncensored"</span>,
+  messages: [{ role: <span class="str">"user"</span>, content: <span class="str">"Hello!"</span> }]
+});
+console.<span class="fn">log</span>(res.choices[<span class="num">0</span>].message.content);</pre></div>
+        <div class="code-panel"><pre><span class="kw">from</span> openai <span class="kw">import</span> OpenAI
+client = <span class="fn">OpenAI</span>(api_key=<span class="str">"YOUR_KEY"</span>, base_url=<span class="str">"https://api.obliva.ai/api/v1"</span>)
+res = client.chat.completions.<span class="fn">create</span>(
+    model=<span class="str">"venice-uncensored"</span>,
+    messages=[{<span class="str">"role"</span>:<span class="str">"user"</span>,<span class="str">"content"</span>:<span class="str">"Hello!"</span>}]
+)
+<span class="fn">print</span>(res.choices[<span class="num">0</span>].message.content)</pre></div>
+        <div class="code-panel"><pre>curl https://api.obliva.ai/api/v1/chat/completions \
+  -H <span class="str">"Authorization: Bearer YOUR_KEY"</span> \
+  -H <span class="str">"Content-Type: application/json"</span> \
+  -d <span class="str">'{"model":"venice-uncensored","messages":[{"role":"user","content":"Hello!"}]}'</span></pre></div>
+      </div>
+    </div>
+
+    <!-- CHAT -->
+    <div class="doc-section" id="chat">
+      <h2>Chat Completions</h2>
+      <div class="ep"><span class="meth mpost">POST</span><span class="ep-path">/chat/completions</span><span class="ep-desc">Generate AI text responses</span></div>
+      <h3>Request Parameters</h3>
+      <table class="param-table">
+        <tr><th>Parameter</th><th>Type</th><th></th><th>Description</th></tr>
+        <tr><td class="pn">model</td><td class="pt">string</td><td><span class="preq">required</span></td><td class="pd">Model ID e.g. <code class="ic">venice-uncensored</code>, <code class="ic">llama-3.3-70b</code></td></tr>
+        <tr><td class="pn">messages</td><td class="pt">array</td><td><span class="preq">required</span></td><td class="pd">Array of {role, content} objects. Roles: system, user, assistant</td></tr>
+        <tr><td class="pn">stream</td><td class="pt">boolean</td><td><span class="popt">optional</span></td><td class="pd">Stream tokens as SSE. Default: false</td></tr>
+        <tr><td class="pn">temperature</td><td class="pt">number</td><td><span class="popt">optional</span></td><td class="pd">Sampling temperature 0–2. Default: 1</td></tr>
+        <tr><td class="pn">max_tokens</td><td class="pt">integer</td><td><span class="popt">optional</span></td><td class="pd">Max tokens to generate</td></tr>
+        <tr><td class="pn">top_p</td><td class="pt">number</td><td><span class="popt">optional</span></td><td class="pd">Nucleus sampling. Default: 1</td></tr>
+        <tr><td class="pn">tools</td><td class="pt">array</td><td><span class="popt">optional</span></td><td class="pd">Function calling tools definition</td></tr>
+        <tr><td class="pn">response_format</td><td class="pt">object</td><td><span class="popt">optional</span></td><td class="pd">Force JSON output: <code class="ic">{"type":"json_object"}</code></td></tr>
+        <tr><td class="pn">venice_parameters</td><td class="pt">object</td><td><span class="popt">optional</span></td><td class="pd">Obliva-specific features (see Obliva Parameters)</td></tr>
+      </table>
+    </div>
+
+    <!-- STREAMING -->
+    <div class="doc-section" id="streaming">
+      <h2>Streaming</h2>
+      <p>Set <code class="ic">stream: true</code> to receive tokens as Server-Sent Events. Each chunk has a delta with partial content.</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">JavaScript</span><button class="ccopy" onclick="cc(this)">Copy</button></div>
+        <pre><span class="kw">const</span> stream = <span class="kw">await</span> client.chat.completions.<span class="fn">create</span>({
+  model: <span class="str">"venice-uncensored"</span>,
+  messages: [{ role: <span class="str">"user"</span>, content: <span class="str">"Tell me a story"</span> }],
+  stream: <span class="kw">true</span>
+});
+<span class="kw">for await</span> (<span class="kw">const</span> chunk <span class="kw">of</span> stream) {
+  process.stdout.<span class="fn">write</span>(chunk.choices[<span class="num">0</span>]?.delta?.content || <span class="str">""</span>);
+}</pre>
+      </div>
+    </div>
+
+    <!-- VENICE PARAMS -->
+    <div class="doc-section" id="venice-params">
+      <h2>Obliva Parameters</h2>
+      <p>Pass inside the <code class="ic">venice_parameters</code> object to access Obliva-specific features.</p>
+      <table class="param-table">
+        <tr><th>Parameter</th><th>Type</th><th>Default</th><th>Description</th></tr>
+        <tr><td class="pn">enable_web_search</td><td class="pt">string</td><td class="pd">off</td><td class="pd">"off" | "on" | "auto" — real-time web search</td></tr>
+        <tr><td class="pn">enable_web_citations</td><td class="pt">boolean</td><td class="pd">false</td><td class="pd">Include source citations in response</td></tr>
+        <tr><td class="pn">enable_web_scraping</td><td class="pt">boolean</td><td class="pd">false</td><td class="pd">Scrape up to 5 URLs detected in the message</td></tr>
+        <tr><td class="pn">include_venice_system_prompt</td><td class="pt">boolean</td><td class="pd">true</td><td class="pd">Include Obliva's default uncensored system prompt</td></tr>
+        <tr><td class="pn">strip_thinking_response</td><td class="pt">boolean</td><td class="pd">false</td><td class="pd">Strip &lt;think&gt; blocks from reasoning models</td></tr>
+        <tr><td class="pn">disable_thinking</td><td class="pt">boolean</td><td class="pd">false</td><td class="pd">Disable thinking on supported reasoning models</td></tr>
+        <tr><td class="pn">character_slug</td><td class="pt">string</td><td class="pd">—</td><td class="pd">Use a Obliva character persona by slug</td></tr>
+      </table>
+    </div>
+
+    <!-- WEB SEARCH -->
+    <div class="doc-section" id="websearch">
+      <h2>Web Search</h2>
+      <p>Enable real-time web search via venice_parameters. Adds $0.01/request.</p>
+      <div class="ep"><span class="meth mpost">POST</span><span class="ep-path">/augment/search</span><span class="ep-desc">Direct web search</span></div>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">JavaScript</span><button class="ccopy" onclick="cc(this)">Copy</button></div>
+        <pre><span class="cm">// Via chat completions</span>
+<span class="kw">const</span> res = <span class="kw">await</span> client.chat.completions.<span class="fn">create</span>({
+  model: <span class="str">"venice-uncensored"</span>,
+  messages: [{ role: <span class="str">"user"</span>, content: <span class="str">"Latest AI news today"</span> }],
+  venice_parameters: {
+    enable_web_search: <span class="str">"auto"</span>,
+    enable_web_citations: <span class="kw">true</span>
+  }
+});
+
+<span class="cm">// Direct web search endpoint</span>
+<span class="kw">const</span> search = <span class="kw">await</span> <span class="fn">fetch</span>(<span class="str">"https://api.obliva.ai/api/v1/augment/search"</span>, {
+  method: <span class="str">"POST"</span>,
+  headers: { <span class="str">"Authorization"</span>: <span class="str">"Bearer YOUR_KEY"</span>, <span class="str">"Content-Type"</span>: <span class="str">"application/json"</span> },
+  body: <span class="fn">JSON.stringify</span>({ query: <span class="str">"AI news 2026"</span>, provider: <span class="str">"brave"</span> })
+});</pre>
+      </div>
+    </div>
+
+    <!-- IMAGE GEN -->
+    <div class="doc-section" id="img-gen">
+      <h2>Image Generation</h2>
+      <div class="ep"><span class="meth mpost">POST</span><span class="ep-path">/image/generate</span><span class="ep-desc">Obliva native image gen</span></div>
+      <div class="ep"><span class="meth mpost">POST</span><span class="ep-path">/images/generations</span><span class="ep-desc">OpenAI-compatible endpoint</span></div>
+      <h3>Sizing Options</h3>
+      <p>Different models use different sizing parameters:</p>
+      <table class="param-table">
+        <tr><th>Parameter</th><th>Models</th><th>Example</th></tr>
+        <tr><td class="pn">width + height</td><td class="pd">venice-sd35, qwen-image</td><td class="pd"><code class="ic">1024x1024</code></td></tr>
+        <tr><td class="pn">aspect_ratio</td><td class="pd">qwen-image-2</td><td class="pd"><code class="ic">16:9</code></td></tr>
+        <tr><td class="pn">aspect_ratio + resolution</td><td class="pd">gpt-image-2, nano-banana-pro</td><td class="pd"><code class="ic">16:9</code> + <code class="ic">4K</code></td></tr>
+      </table>
+      <div class="code-wrap">
+        <div class="lang-tabs">
+          <button class="lang-tab active" onclick="tab(this)">Standard</button>
+          <button class="lang-tab" onclick="tab(this)">High-Res</button>
+          <button class="lang-tab" onclick="tab(this)">OpenAI SDK</button>
+        </div>
+        <div class="code-panel active"><pre>{
+  <span class="prop">"model"</span>: <span class="str">"venice-sd35"</span>,
+  <span class="prop">"prompt"</span>: <span class="str">"A crimson gown reflected in moonlit water"</span>,
+  <span class="prop">"width"</span>: <span class="num">1024</span>,
+  <span class="prop">"height"</span>: <span class="num">1024</span>,
+  <span class="prop">"steps"</span>: <span class="num">30</span>,
+  <span class="prop">"cfg_scale"</span>: <span class="num">7</span>
+}</pre></div>
+        <div class="code-panel"><pre>{
+  <span class="prop">"model"</span>: <span class="str">"gpt-image-2"</span>,
+  <span class="prop">"prompt"</span>: <span class="str">"Cinematic wide shot of Obliva at sunset"</span>,
+  <span class="prop">"aspect_ratio"</span>: <span class="str">"16:9"</span>,
+  <span class="prop">"resolution"</span>: <span class="str">"4K"</span>,
+  <span class="prop">"quality"</span>: <span class="str">"high"</span>
+}</pre></div>
+        <div class="code-panel"><pre><span class="kw">const</span> img = <span class="kw">await</span> client.images.<span class="fn">generate</span>({
+  model: <span class="str">"fluently-xl"</span>,
+  prompt: <span class="str">"Abstract geometric art"</span>,
+  n: <span class="num">1</span>, size: <span class="str">"1024x1024"</span>
+});
+console.<span class="fn">log</span>(img.data[<span class="num">0</span>].url);</pre></div>
+      </div>
+    </div>
+
+    <!-- IMAGE EDIT -->
+    <div class="doc-section" id="img-edit">
+      <h2>Image Editing</h2>
+      <div class="ep"><span class="meth mpost">POST</span><span class="ep-path">/image/edit</span><span class="ep-desc">AI inpainting — edit parts of an image</span></div>
+      <div class="ep"><span class="meth mpost">POST</span><span class="ep-path">/image/multi-edit</span><span class="ep-desc">Combine up to 3 images</span></div>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">cURL</span><button class="ccopy" onclick="cc(this)">Copy</button></div>
+        <pre>curl https://api.obliva.ai/api/v1/image/edit \
+  -H <span class="str">"Authorization: Bearer YOUR_KEY"</span> \
+  -F <span class="str">"model=venice-sd35"</span> \
+  -F <span class="str">"image=@original.png"</span> \
+  -F <span class="str">"mask=@mask.png"</span> \
+  -F <span class="str">"prompt=Replace background with forest"</span></pre>
+      </div>
+    </div>
+
+    <!-- IMAGE UPSCALE -->
+    <div class="doc-section" id="img-upscale">
+      <h2>Image Upscaling</h2>
+      <div class="ep"><span class="meth mpost">POST</span><span class="ep-path">/image/upscale</span><span class="ep-desc">Enhance and upscale images</span></div>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">cURL</span><button class="ccopy" onclick="cc(this)">Copy</button></div>
+        <pre>curl https://api.obliva.ai/api/v1/image/upscale \
+  -H <span class="str">"Authorization: Bearer YOUR_KEY"</span> \
+  -F <span class="str">"image=@photo.png"</span> \
+  -F <span class="str">"scale=4"</span></pre>
+      </div>
+    </div>
+
+    <!-- BACKGROUND REMOVAL -->
+    <div class="doc-section" id="img-bg">
+      <h2>Background Removal</h2>
+      <div class="ep"><span class="meth mpost">POST</span><span class="ep-path">/image/background-remove</span><span class="ep-desc">Remove image backgrounds</span></div>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">cURL</span><button class="ccopy" onclick="cc(this)">Copy</button></div>
+        <pre>curl https://api.obliva.ai/api/v1/image/background-remove \
+  -H <span class="str">"Authorization: Bearer YOUR_KEY"</span> \
+  -F <span class="str">"image=@photo.png"</span></pre>
+      </div>
+    </div>
+
+    <!-- TTS -->
+    <div class="doc-section" id="tts">
+      <h2>Text-to-Speech</h2>
+      <div class="ep"><span class="meth mpost">POST</span><span class="ep-path">/audio/speech</span><span class="ep-desc">Convert text to audio — 50+ voices</span></div>
+      <table class="param-table">
+        <tr><th>Parameter</th><th>Type</th><th></th><th>Description</th></tr>
+        <tr><td class="pn">model</td><td class="pt">string</td><td><span class="preq">required</span></td><td class="pd"><code class="ic">tts-kokoro</code>, <code class="ic">tts-chatterbox-hd</code></td></tr>
+        <tr><td class="pn">input</td><td class="pt">string</td><td><span class="preq">required</span></td><td class="pd">Text to convert to speech</td></tr>
+        <tr><td class="pn">voice</td><td class="pt">string</td><td><span class="preq">required</span></td><td class="pd">Voice ID or cloned voice handle <code class="ic">vv_&lt;id&gt;</code></td></tr>
+        <tr><td class="pn">response_format</td><td class="pt">string</td><td><span class="popt">optional</span></td><td class="pd">mp3, wav, opus, flac, aac, pcm</td></tr>
+        <tr><td class="pn">speed</td><td class="pt">number</td><td><span class="popt">optional</span></td><td class="pd">Playback speed 0.25–4.0. Default: 1.0</td></tr>
+      </table>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">JavaScript</span><button class="ccopy" onclick="cc(this)">Copy</button></div>
+        <pre><span class="kw">const</span> audio = <span class="kw">await</span> client.audio.speech.<span class="fn">create</span>({
+  model: <span class="str">"tts-kokoro"</span>,
+  input: <span class="str">"Hello, welcome to Obliva!"</span>,
+  voice: <span class="str">"af_sarah"</span>,
+  response_format: <span class="str">"mp3"</span>
+});
+<span class="kw">const</span> buffer = Buffer.<span class="fn">from</span>(<span class="kw">await</span> audio.<span class="fn">arrayBuffer</span>());
+fs.<span class="fn">writeFileSync</span>(<span class="str">"speech.mp3"</span>, buffer);</pre>
+      </div>
+    </div>
+
+    <!-- STT -->
+    <div class="doc-section" id="stt">
+      <h2>Speech-to-Text</h2>
+      <div class="ep"><span class="meth mpost">POST</span><span class="ep-path">/audio/transcriptions</span><span class="ep-desc">Transcribe audio to text</span></div>
+      <p>Supports word-level timestamps. Models: <code class="ic">whisper-large-v3</code>, <code class="ic">parakeet-tdt-0.6b</code></p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">cURL</span><button class="ccopy" onclick="cc(this)">Copy</button></div>
+        <pre>curl https://api.obliva.ai/api/v1/audio/transcriptions \
+  -H <span class="str">"Authorization: Bearer YOUR_KEY"</span> \
+  -F <span class="str">"model=whisper-large-v3"</span> \
+  -F <span class="str">"file=@audio.mp3"</span> \
+  -F <span class="str">"timestamp_granularities[]=word"</span></pre>
+      </div>
+    </div>
+
+    <!-- MUSIC -->
+    <div class="doc-section" id="music">
+      <h2>Music Generation</h2>
+      <div class="ep"><span class="meth mpost">POST</span><span class="ep-path">/audio/queue</span><span class="ep-desc">Queue music/sound effects generation</span></div>
+      <div class="ep"><span class="meth mget">GET</span><span class="ep-path">/audio/retrieve/{id}</span><span class="ep-desc">Retrieve generated audio by ID</span></div>
+      <div class="ep"><span class="meth mpost">POST</span><span class="ep-path">/audio/complete</span><span class="ep-desc">Queue and wait in one call</span></div>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">JavaScript</span><button class="ccopy" onclick="cc(this)">Copy</button></div>
+        <pre><span class="cm">// Queue generation</span>
+<span class="kw">const</span> job = <span class="kw">await</span> <span class="fn">fetch</span>(<span class="str">"https://api.obliva.ai/api/v1/audio/queue"</span>, {
+  method: <span class="str">"POST"</span>,
+  headers: { <span class="str">"Authorization"</span>: <span class="str">"Bearer YOUR_KEY"</span>, <span class="str">"Content-Type"</span>: <span class="str">"application/json"</span> },
+  body: <span class="fn">JSON.stringify</span>({
+    model: <span class="str">"stable-audio-open-1.0"</span>,
+    prompt: <span class="str">"Cinematic orchestral score, sweeping strings"</span>,
+    duration: <span class="num">30</span>
+  })
+}).then(r => r.<span class="fn">json</span>());
+
+<span class="cm">// Retrieve when ready</span>
+<span class="kw">const</span> result = <span class="kw">await</span> <span class="fn">fetch</span>(<span class="str">`https://api.obliva.ai/api/v1/audio/retrieve/${job.id}`</span>, {
+  headers: { <span class="str">"Authorization"</span>: <span class="str">"Bearer YOUR_KEY"</span> }
+}).then(r => r.<span class="fn">json</span>());</pre>
+      </div>
+    </div>
+
+    <!-- VIDEO -->
+    <div class="doc-section" id="video">
+      <h2>Video Generation</h2>
+      <div class="ep"><span class="meth mpost">POST</span><span class="ep-path">/video/queue</span><span class="ep-desc">Queue text-to-video or image-to-video</span></div>
+      <div class="ep"><span class="meth mget">GET</span><span class="ep-path">/video/retrieve/{id}</span><span class="ep-desc">Retrieve generated video by ID</span></div>
+      <div class="ep"><span class="meth mpost">POST</span><span class="ep-path">/video/complete</span><span class="ep-desc">Queue and wait in one call</span></div>
+      <p>Models: Sora, Kling, Runway, Veo, and more. Rate limit: 40 queue req/min.</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">JavaScript</span><button class="ccopy" onclick="cc(this)">Copy</button></div>
+        <pre><span class="kw">const</span> job = <span class="kw">await</span> <span class="fn">fetch</span>(<span class="str">"https://api.obliva.ai/api/v1/video/queue"</span>, {
+  method: <span class="str">"POST"</span>,
+  headers: { <span class="str">"Authorization"</span>: <span class="str">"Bearer YOUR_KEY"</span>, <span class="str">"Content-Type"</span>: <span class="str">"application/json"</span> },
+  body: <span class="fn">JSON.stringify</span>({
+    model: <span class="str">"kling-v1"</span>,
+    prompt: <span class="str">"A hummingbird drinking from a flower, cinematic slow motion"</span>,
+    duration: <span class="num">5</span>,
+    aspect_ratio: <span class="str">"16:9"</span>
+  })
+}).then(r => r.<span class="fn">json</span>());
+console.<span class="fn">log</span>(<span class="str">"Job ID:"</span>, job.id);</pre>
+      </div>
+    </div>
+
+    <!-- VIDEO TRANSCRIPTION -->
+    <div class="doc-section" id="video-transcribe">
+      <h2>Video Transcription</h2>
+      <div class="ep"><span class="meth mpost">POST</span><span class="ep-path">/video/transcriptions</span><span class="ep-desc">Extract text/speech from videos</span></div>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">cURL</span><button class="ccopy" onclick="cc(this)">Copy</button></div>
+        <pre>curl https://api.obliva.ai/api/v1/video/transcriptions \
+  -H <span class="str">"Authorization: Bearer YOUR_KEY"</span> \
+  -F <span class="str">"file=@video.mp4"</span> \
+  -F <span class="str">"model=whisper-large-v3"</span></pre>
+      </div>
+    </div>
+
+    <!-- EMBEDDINGS -->
+    <div class="doc-section" id="embeddings">
+      <h2>Embeddings</h2>
+      <div class="ep"><span class="meth mpost">POST</span><span class="ep-path">/embeddings</span><span class="ep-desc">Generate vector embeddings</span></div>
+      <p>Rate limit: 500 req/min. Use for semantic search, RAG, clustering.</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">JavaScript</span><button class="ccopy" onclick="cc(this)">Copy</button></div>
+        <pre><span class="kw">const</span> emb = <span class="kw">await</span> client.embeddings.<span class="fn">create</span>({
+  model: <span class="str">"text-embedding-3-small"</span>,
+  input: <span class="str">"The quick brown fox jumps over the lazy dog"</span>
+});
+console.<span class="fn">log</span>(emb.data[<span class="num">0</span>].embedding); <span class="cm">// float array</span></pre>
+      </div>
+    </div>
+
+    <!-- WEB SCRAPE -->
+    <div class="doc-section" id="webscrape">
+      <h2>Web Scrape</h2>
+      <div class="ep"><span class="meth mpost">POST</span><span class="ep-path">/augment/scrape</span><span class="ep-desc">Scrape a URL and return as Markdown — $0.01/req</span></div>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">JavaScript</span><button class="ccopy" onclick="cc(this)">Copy</button></div>
+        <pre><span class="kw">const</span> res = <span class="kw">await</span> <span class="fn">fetch</span>(<span class="str">"https://api.obliva.ai/api/v1/augment/scrape"</span>, {
+  method: <span class="str">"POST"</span>,
+  headers: { <span class="str">"Authorization"</span>: <span class="str">"Bearer YOUR_KEY"</span>, <span class="str">"Content-Type"</span>: <span class="str">"application/json"</span> },
+  body: <span class="fn">JSON.stringify</span>({ url: <span class="str">"https://example.com"</span> })
+}).then(r => r.<span class="fn">json</span>());
+console.<span class="fn">log</span>(res.content); <span class="cm">// Markdown content</span></pre>
+      </div>
+    </div>
+
+    <!-- TEXT PARSER -->
+    <div class="doc-section" id="textparser">
+      <h2>Text Parser</h2>
+      <div class="ep"><span class="meth mpost">POST</span><span class="ep-path">/augment/text-parser</span><span class="ep-desc">Extract text from PDF, DOCX, XLSX — $0.01/req</span></div>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">cURL</span><button class="ccopy" onclick="cc(this)">Copy</button></div>
+        <pre>curl https://api.obliva.ai/api/v1/augment/text-parser \
+  -H <span class="str">"Authorization: Bearer YOUR_KEY"</span> \
+  -F <span class="str">"file=@document.pdf"</span></pre>
+      </div>
+    </div>
+
+    <!-- CRYPTO RPC -->
+    <div class="doc-section" id="crypto">
+      <h2>Crypto RPC</h2>
+      <div class="ep"><span class="meth mget">GET</span><span class="ep-path">/crypto/networks</span><span class="ep-desc">List supported blockchains (no auth)</span></div>
+      <div class="ep"><span class="meth mpost">POST</span><span class="ep-path">/crypto/rpc/{network}</span><span class="ep-desc">Send JSON-RPC to blockchain</span></div>
+      <p>Supported: Ethereum, Base, Arbitrum, Optimism, Polygon, Linea, Avalanche, BSC, Blast, zkSync, Starknet. Supports batch requests up to 100.</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">JavaScript</span><button class="ccopy" onclick="cc(this)">Copy</button></div>
+        <pre><span class="kw">const</span> res = <span class="kw">await</span> <span class="fn">fetch</span>(<span class="str">"https://api.obliva.ai/api/v1/crypto/rpc/ethereum"</span>, {
+  method: <span class="str">"POST"</span>,
+  headers: { <span class="str">"Authorization"</span>: <span class="str">"Bearer YOUR_KEY"</span>, <span class="str">"Content-Type"</span>: <span class="str">"application/json"</span> },
+  body: <span class="fn">JSON.stringify</span>({
+    jsonrpc: <span class="str">"2.0"</span>, id: <span class="num">1</span>,
+    method: <span class="str">"eth_blockNumber"</span>, params: []
+  })
+}).then(r => r.<span class="fn">json</span>());</pre>
+      </div>
+    </div>
+
+    <!-- MODELS LIST -->
+    <div class="doc-section" id="models-list">
+      <h2>List Models</h2>
+      <div class="ep"><span class="meth mget">GET</span><span class="ep-path">/models</span><span class="ep-desc">List all available models</span></div>
+      <div class="ep"><span class="meth mget">GET</span><span class="ep-path">/models/traits</span><span class="ep-desc">List model trait categories</span></div>
+      <div class="ep"><span class="meth mget">GET</span><span class="ep-path">/models/compatibility_mapping</span><span class="ep-desc">Map OpenAI names to Obliva equivalents</span></div>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">cURL</span><button class="ccopy" onclick="cc(this)">Copy</button></div>
+        <pre>curl https://api.obliva.ai/api/v1/models \
+  -H <span class="str">"Authorization: Bearer YOUR_KEY"</span>
+
+<span class="cm"># Filter by type</span>
+curl <span class="str">"https://api.obliva.ai/api/v1/models?type=image"</span> \
+  -H <span class="str">"Authorization: Bearer YOUR_KEY"</span></pre>
+      </div>
+    </div>
+
+    <!-- CHARACTERS -->
+    <div class="doc-section" id="characters">
+      <h2>Characters</h2>
+      <div class="ep"><span class="meth mget">GET</span><span class="ep-path">/characters</span><span class="ep-desc">List AI character personas</span></div>
+      <div class="ep"><span class="meth mget">GET</span><span class="ep-path">/characters/{slug}</span><span class="ep-desc">Get a specific character</span></div>
+      <p>Use characters in chat via <code class="ic">venice_parameters.character_slug</code></p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">JavaScript</span><button class="ccopy" onclick="cc(this)">Copy</button></div>
+        <pre><span class="cm">// List characters</span>
+<span class="kw">const</span> chars = <span class="kw">await</span> client.<span class="fn">get</span>(<span class="str">"/characters"</span>);
+
+<span class="cm">// Use in chat</span>
+<span class="kw">const</span> res = <span class="kw">await</span> client.chat.completions.<span class="fn">create</span>({
+  model: <span class="str">"venice-uncensored"</span>,
+  messages: [{ role: <span class="str">"user"</span>, content: <span class="str">"Hello!"</span> }],
+  venice_parameters: { character_slug: <span class="str">"your-character"</span> }
+});</pre>
+      </div>
+    </div>
+
+    <!-- API KEYS -->
+    <div class="doc-section" id="apikeys">
+      <h2>API Keys</h2>
+      <div class="ep"><span class="meth mget">GET</span><span class="ep-path">/api_keys</span><span class="ep-desc">List your API keys</span></div>
+      <div class="ep"><span class="meth mpost">POST</span><span class="ep-path">/api_keys</span><span class="ep-desc">Create a new API key</span></div>
+      <div class="ep"><span class="meth mpatch">PATCH</span><span class="ep-path">/api_keys/{id}</span><span class="ep-desc">Update an API key</span></div>
+      <div class="ep"><span class="meth mdel">DELETE</span><span class="ep-path">/api_keys/{id}</span><span class="ep-desc">Delete an API key</span></div>
+      <div class="ep"><span class="meth mget">GET</span><span class="ep-path">/api_keys/rate_limits</span><span class="ep-desc">Get rate limit config</span></div>
+      <div class="ep"><span class="meth mget">GET</span><span class="ep-path">/api_keys/rate_limit_logs</span><span class="ep-desc">View rate limit events</span></div>
+    </div>
+
+    <!-- BILLING -->
+    <div class="doc-section" id="billing">
+      <h2>Billing</h2>
+      <div class="ep"><span class="meth mget">GET</span><span class="ep-path">/billing/balance</span><span class="ep-desc">Get current account balance</span></div>
+      <div class="ep"><span class="meth mget">GET</span><span class="ep-path">/billing/usage</span><span class="ep-desc">Get usage history</span></div>
+      <div class="ep"><span class="meth mget">GET</span><span class="ep-path">/billing/usage-analytics</span><span class="ep-desc">Get detailed analytics</span></div>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">cURL</span><button class="ccopy" onclick="cc(this)">Copy</button></div>
+        <pre>curl https://api.obliva.ai/api/v1/billing/balance \
+  -H <span class="str">"Authorization: Bearer YOUR_KEY"</span></pre>
+      </div>
+    </div>
+
+    <!-- RATE LIMITS -->
+    <div class="doc-section" id="ratelimits">
+      <h2>Rate Limiting</h2>
+      <p>Limits vary by model tier. Check your exact limits via the API.</p>
+      <h3>Text Models</h3>
+      <table class="param-table">
+        <tr><th>Tier</th><th>Models</th><th>Req/min</th><th>Tokens/min</th></tr>
+        <tr><td><span class="tier-xs">XS</span></td><td class="pd">qwen3-4b, llama-3.2-3b</td><td class="pd" style="color:var(--text);font-weight:500;">500</td><td class="pd" style="color:var(--text);font-weight:500;">1,000,000</td></tr>
+        <tr><td><span class="tier-s">S</span></td><td class="pd">venice-uncensored, mistral-31-24b</td><td class="pd" style="color:var(--text);font-weight:500;">75</td><td class="pd" style="color:var(--text);font-weight:500;">750,000</td></tr>
+        <tr><td><span class="tier-m">M</span></td><td class="pd">qwen3-next-80b, google-gemma-3-27b</td><td class="pd" style="color:var(--text);font-weight:500;">50</td><td class="pd" style="color:var(--text);font-weight:500;">750,000</td></tr>
+        <tr><td><span class="tier-l">L</span></td><td class="pd">deepseek-r1, grok-41-fast, qwen3-235b</td><td class="pd" style="color:var(--text);font-weight:500;">20</td><td class="pd" style="color:var(--text);font-weight:500;">500,000</td></tr>
+      </table>
+      <h3>Other Types</h3>
+      <table class="param-table">
+        <tr><th>Type</th><th>Req/min</th></tr>
+        <tr><td class="pn">Image</td><td class="pd" style="color:var(--text);">20</td></tr>
+        <tr><td class="pn">Audio</td><td class="pd" style="color:var(--text);">60</td></tr>
+        <tr><td class="pn">Embedding</td><td class="pd" style="color:var(--text);">500</td></tr>
+        <tr><td class="pn">Video (queue)</td><td class="pd" style="color:var(--text);">40</td></tr>
+        <tr><td class="pn">Video (retrieve)</td><td class="pd" style="color:var(--text);">120</td></tr>
+      </table>
+      <div class="alert a-info"><span>⚡</span><div>Need higher limits? Contact <a href="mailto:api@obliva.ai" style="color:var(--blue);">api@obliva.ai</a> for Partner Tier — up to 150 req/min and 1.5M tokens/min.</div></div>
+    </div>
+
+    <!-- ERRORS -->
+    <div class="doc-section" id="errors">
+      <h2>Error Codes</h2>
+      <table class="param-table">
+        <tr><th>Code</th><th>Meaning</th><th>Fix</th></tr>
+        <tr><td class="pn" style="color:var(--red);">400</td><td class="pd">Bad Request</td><td class="pd">Invalid model name or missing parameters</td></tr>
+        <tr><td class="pn" style="color:var(--red);">401</td><td class="pd">Unauthorized</td><td class="pd">Invalid or missing API key</td></tr>
+        <tr><td class="pn" style="color:var(--red);">402</td><td class="pd">Payment Required</td><td class="pd">Insufficient balance — top up at obliva.ai</td></tr>
+        <tr><td class="pn" style="color:var(--red);">429</td><td class="pd">Rate Limited</td><td class="pd">Check x-ratelimit-reset-requests header for retry time</td></tr>
+        <tr><td class="pn" style="color:var(--red);">500</td><td class="pd">Server Error</td><td class="pd">Retry with exponential backoff</td></tr>
+        <tr><td class="pn" style="color:var(--red);">503</td><td class="pd">Service Unavailable</td><td class="pd">Model loading — retry in a few seconds</td></tr>
+      </table>
+    </div>
+
+    <!-- TRY IT -->
+    <div class="doc-section" id="tryit">
+      <h2>Try It Live</h2>
+      <p>Test the API directly in your browser.</p>
+      <div class="try-panel">
+        <h4>🔑 Obliva API Key</h4>
+        <div class="try-row">
+          <input class="ti" type="password" id="tryKey" placeholder="Paste your Obliva API key..." oninput="localStorage.setItem('obliva_venice_key',this.value)">
+          <button class="tbtn" onclick="testConn()">Test Connection</button>
+        </div>
+        <h4 style="margin-top:14px;">💬 Chat</h4>
+        <div class="try-row">
+          <select class="ti" id="tryModel" style="max-width:180px;">
+            <option value="venice-uncensored">venice-uncensored</option>
+            <option value="llama-3.3-70b">llama-3.3-70b</option>
+            <option value="mistral-31-24b">mistral-31-24b</option>
+            <option value="deepseek-r1-671b">deepseek-r1</option>
+          </select>
+          <input class="ti" type="text" id="tryMsg" placeholder="Type a message..." onkeydown="if(event.key==='Enter')sendTry()">
+          <button class="tbtn" id="tryBtn" onclick="sendTry()">Send</button>
+        </div>
+        <div class="tresult" id="tryResult">Response appears here…</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+var VK = localStorage.getItem('obliva_venice_key') || '';
+document.addEventListener('DOMContentLoaded', function() {
+  if(VK) document.getElementById('tryKey').value = VK;
+});
+
+function scrollTo(id) {
+  var el = document.getElementById(id);
+  if(el) el.scrollIntoView({behavior:'smooth'});
+  document.querySelectorAll('.sidebar-link').forEach(function(l){ l.classList.remove('active'); });
+  event.target.classList.add('active');
+}
+
+function tab(btn) {
+  var wrap = btn.closest('.code-wrap');
+  wrap.querySelectorAll('.lang-tab').forEach(function(t){ t.classList.remove('active'); });
+  wrap.querySelectorAll('.code-panel').forEach(function(p){ p.classList.remove('active'); });
+  btn.classList.add('active');
+  var idx = Array.from(btn.parentNode.children).indexOf(btn);
+  var panels = wrap.querySelectorAll('.code-panel');
+  if(panels[idx]) panels[idx].classList.add('active');
+}
+
+function cc(btn) {
+  var pre = btn.closest('.code-wrap').querySelector('pre');
+  navigator.clipboard.writeText(pre.innerText).then(function() {
+    btn.textContent = '✓'; setTimeout(function(){ btn.textContent = 'Copy'; }, 1800);
+  });
+}
+
+async function testConn() {
+  var key = document.getElementById('tryKey').value.trim();
+  if(!key){ document.getElementById('tryResult').textContent = 'Enter an API key first.'; return; }
+  VK = key; localStorage.setItem('obliva_venice_key', key);
+  document.getElementById('tryResult').textContent = 'Connecting…';
+  try {
+    var r = await fetch('https://api.obliva.ai/api/v1/models', { headers: { 'Authorization': 'Bearer '+key } });
+    if(r.ok) {
+      var d = await r.json();
+      document.getElementById('tryResult').textContent = '✅ Connected! ' + (d.data ? d.data.length : '?') + ' models available. Key is valid.';
+    } else {
+      document.getElementById('tryResult').textContent = '❌ Error ' + r.status + ' — invalid key or unauthorized.';
+    }
+  } catch(e) { document.getElementById('tryResult').textContent = '❌ Network error: ' + e.message; }
+}
+
+async function sendTry() {
+  var key = document.getElementById('tryKey').value.trim();
+  var msg = document.getElementById('tryMsg').value.trim();
+  var model = document.getElementById('tryModel').value;
+  if(!key){ document.getElementById('tryResult').textContent = 'Enter your API key first.'; return; }
+  if(!msg){ document.getElementById('tryResult').textContent = 'Enter a message to send.'; return; }
+  VK = key; localStorage.setItem('obliva_venice_key', key);
+  var btn = document.getElementById('tryBtn');
+  btn.disabled = true; btn.textContent = '…';
+  var result = document.getElementById('tryResult');
+  result.textContent = '';
+  try {
+    var res = await fetch('https://api.obliva.ai/api/v1/chat/completions', {
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
+      body: JSON.stringify({model:model, messages:[{role:'user',content:msg}], stream:true})
+    });
+    if(!res.ok){ var e=await res.json().catch(()=>({})); throw new Error(e.error&&e.error.message||'Error '+res.status); }
+    var reader = res.body.getReader();
+    var dec = new TextDecoder();
+    while(true){
+      var obj = await reader.read();
+      if(obj.done) break;
+      var lines = dec.decode(obj.value).split('\n');
+      for(var l of lines){
+        if(!l.startsWith('data: ')) continue;
+        var d = l.slice(6).trim();
+        if(d==='[DONE]') break;
+        try{ var j=JSON.parse(d); result.textContent += j.choices&&j.choices[0]&&j.choices[0].delta&&j.choices[0].delta.content||''; }catch(e){}
+      }
+    }
+  } catch(e){ result.textContent = '❌ '+e.message; }
+  btn.disabled=false; btn.textContent='Send';
+}
+</script>
+</body>
+</html>

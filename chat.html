@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Obliva – Chat</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-dark: #1a1c14;
+    --bg-mid: #1e201a;
+    --bg-card: #12130f;
+    --bg-sidebar: #151710;
+    --gold: #c9a96e;
+    --gold-light: #d4b483;
+    --text-primary: #e8e4d9;
+    --text-muted: #8a8778;
+    --text-dim: #5a5a4a;
+    --accent-blue: #4a7fd4;
+    --accent-blue-hover: #5a8fe4;
+    --border: rgba(201,169,110,0.15);
+    --border-subtle: rgba(255,255,255,0.06);
+    --user-bubble: #2a3520;
+    --ai-bubble: #131510;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { height:100%; overflow:hidden; }
+  body { font-family:'DM Sans',sans-serif; background:var(--bg-dark); color:var(--text-primary); display:flex; flex-direction:column; }
+
+  /* NAV */
+  nav {
+    position:fixed; top:0; left:0; right:0; z-index:100;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:0 20px; height:52px;
+    background:rgba(21,23,16,0.95); backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--border-subtle);
+  }
+  .nav-left { display:flex; align-items:center; gap:12px; }
+  .sidebar-toggle { background:none; border:none; cursor:pointer; color:var(--text-muted); padding:6px; border-radius:6px; transition:background .2s; }
+  .sidebar-toggle:hover { background:rgba(255,255,255,.08); color:var(--text-primary); }
+  .nav-logo { font-family:'Cormorant Garamond',serif; font-size:22px; font-weight:400; color:var(--text-primary); text-decoration:none; }
+  .nav-right { display:flex; gap:10px; align-items:center; }
+  .nav-model-select {
+    background:rgba(255,255,255,.07); border:1px solid var(--border-subtle);
+    color:var(--text-primary); padding:6px 12px; border-radius:6px;
+    font-family:'DM Sans',sans-serif; font-size:12px; cursor:pointer; outline:none;
+  }
+  .nav-model-select option { background:#1e201a; }
+  .btn-new-chat {
+    background:var(--accent-blue); color:#fff; border:none; border-radius:6px;
+    padding:6px 14px; font-family:'DM Sans',sans-serif; font-size:12px;
+    cursor:pointer; transition:background .2s;
+  }
+  .btn-new-chat:hover { background:var(--accent-blue-hover); }
+  .btn-back { background:rgba(255,255,255,.06); border:1px solid var(--border-subtle); color:var(--text-muted); padding:6px 14px; border-radius:6px; font-size:12px; cursor:pointer; text-decoration:none; transition:background .2s; }
+  .btn-back:hover { background:rgba(255,255,255,.11); color:var(--text-primary); }
+
+  /* LAYOUT */
+  .layout { display:flex; height:100vh; padding-top:52px; }
+
+  /* SIDEBAR */
+  .sidebar {
+    width:240px; min-width:240px; background:var(--bg-sidebar);
+    border-right:1px solid var(--border-subtle);
+    display:flex; flex-direction:column;
+    transition:width .25s ease, min-width .25s ease;
+    overflow:hidden;
+  }
+  .sidebar.collapsed { width:0; min-width:0; }
+  .sidebar-inner { width:240px; display:flex; flex-direction:column; height:100%; overflow-y:auto; padding:16px 12px; }
+  .sidebar-section-title { font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--text-dim); margin:14px 0 8px; padding:0 4px; }
+  .chat-item {
+    display:flex; align-items:center; gap:8px; padding:8px 10px;
+    border-radius:8px; cursor:pointer; transition:background .2s;
+    color:var(--text-muted); font-size:13px; margin-bottom:2px;
+  }
+  .chat-item:hover { background:rgba(255,255,255,.06); color:var(--text-primary); }
+  .chat-item.active { background:rgba(74,127,212,.15); color:var(--text-primary); }
+  .chat-item-icon { font-size:14px; flex-shrink:0; }
+  .chat-item-text { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  .sidebar-footer { margin-top:auto; padding-top:16px; border-top:1px solid var(--border-subtle); }
+  .sidebar-user { display:flex; align-items:center; gap:10px; padding:10px 4px; cursor:pointer; border-radius:8px; transition:background .2s; }
+  .sidebar-user:hover { background:rgba(255,255,255,.05); }
+  .user-avatar { width:30px; height:30px; border-radius:50%; background:linear-gradient(135deg,#4a7fd4,#2a5fa4); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:500; color:#fff; flex-shrink:0; }
+  .user-info { overflow:hidden; }
+  .user-name { font-size:13px; color:var(--text-primary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .user-plan { font-size:10px; color:var(--text-muted); }
+
+  /* CHAT AREA */
+  .chat-area { flex:1; display:flex; flex-direction:column; overflow:hidden; position:relative; }
+  .messages-container { flex:1; overflow-y:auto; padding:24px 0; scroll-behavior:smooth; }
+  .messages-container::-webkit-scrollbar { width:4px; }
+  .messages-container::-webkit-scrollbar-track { background:transparent; }
+  .messages-container::-webkit-scrollbar-thumb { background:rgba(255,255,255,.1); border-radius:2px; }
+
+  /* MESSAGES */
+  .message { max-width:760px; margin:0 auto; padding:8px 24px; display:flex; gap:14px; }
+  .message.user { flex-direction:row-reverse; }
+  .msg-avatar { width:32px; height:32px; border-radius:50%; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:13px; margin-top:2px; }
+  .msg-avatar.user-av { background:linear-gradient(135deg,#4a7fd4,#2a5fa4); color:#fff; font-weight:500; }
+  .msg-avatar.ai-av { background:rgba(201,169,110,.12); border:1px solid rgba(201,169,110,.25); color:var(--gold); font-size:16px; }
+  .msg-bubble {
+    max-width:calc(100% - 60px); padding:12px 16px;
+    border-radius:16px; font-size:14px; line-height:1.7;
+  }
+  .message.user .msg-bubble { background:var(--user-bubble); border-radius:16px 4px 16px 16px; color:var(--text-primary); }
+  .message.ai .msg-bubble { background:var(--ai-bubble); border-radius:4px 16px 16px 16px; color:var(--text-primary); border:1px solid var(--border-subtle); }
+  .msg-bubble pre { background:rgba(255,255,255,.05); padding:12px; border-radius:8px; overflow-x:auto; font-size:12px; margin:8px 0; }
+  .msg-bubble code { background:rgba(255,255,255,.08); padding:2px 5px; border-radius:4px; font-size:12px; }
+  .msg-bubble pre code { background:none; padding:0; }
+  .msg-bubble p { margin-bottom:8px; }
+  .msg-bubble p:last-child { margin-bottom:0; }
+  .msg-meta { font-size:11px; color:var(--text-dim); margin-top:5px; display:flex; gap:12px; }
+  .message.user .msg-meta { justify-content:flex-end; }
+  .msg-copy { cursor:pointer; color:var(--text-dim); transition:color .2s; background:none; border:none; font-size:11px; padding:0; }
+  .msg-copy:hover { color:var(--text-muted); }
+
+  /* THINKING INDICATOR */
+  .thinking { display:flex; gap:5px; align-items:center; padding:14px 16px; }
+  .thinking span { width:6px; height:6px; border-radius:50%; background:var(--text-dim); animation:thinking .9s infinite; }
+  .thinking span:nth-child(2) { animation-delay:.15s; }
+  .thinking span:nth-child(3) { animation-delay:.3s; }
+  @keyframes thinking { 0%,80%,100%{opacity:.3;transform:scale(.8)} 40%{opacity:1;transform:scale(1)} }
+
+  /* WELCOME */
+  .welcome-screen { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:40px 24px; text-align:center; }
+  .welcome-icon { font-size:40px; margin-bottom:16px; opacity:.7; }
+  .welcome-title { font-family:'Cormorant Garamond',serif; font-size:32px; font-weight:300; margin-bottom:8px; color:var(--text-primary); }
+  .welcome-sub { color:var(--text-muted); font-size:14px; margin-bottom:32px; max-width:420px; line-height:1.6; }
+  .suggestion-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; max-width:520px; width:100%; }
+  .suggestion-card {
+    background:rgba(255,255,255,.04); border:1px solid var(--border-subtle);
+    border-radius:12px; padding:14px 16px; text-align:left;
+    cursor:pointer; transition:all .2s;
+  }
+  .suggestion-card:hover { background:rgba(255,255,255,.08); border-color:rgba(255,255,255,.12); }
+  .suggestion-card-title { font-size:13px; color:var(--text-primary); margin-bottom:4px; font-weight:500; }
+  .suggestion-card-desc { font-size:12px; color:var(--text-muted); line-height:1.4; }
+
+  /* INPUT AREA */
+  .input-area {
+    padding:16px 24px 20px;
+    border-top:1px solid var(--border-subtle);
+    background:var(--bg-dark);
+    max-width:808px;
+    width:100%;
+    margin:0 auto;
+    align-self:center;
+    width:100%;
+  }
+  .input-wrapper {
+    background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.1);
+    border-radius:14px; overflow:hidden;
+    transition:border-color .2s;
+  }
+  .input-wrapper:focus-within { border-color:rgba(255,255,255,.22); }
+  .input-top { display:flex; align-items:flex-end; gap:0; padding:12px 14px 10px; }
+  textarea#chat-input {
+    flex:1; background:none; border:none; outline:none;
+    color:var(--text-primary); font-family:'DM Sans',sans-serif; font-size:14px;
+    resize:none; min-height:24px; max-height:200px; line-height:1.6;
+    overflow-y:auto;
+  }
+  textarea#chat-input::placeholder { color:var(--text-muted); }
+  .send-btn {
+    width:34px; height:34px; border-radius:8px; background:var(--accent-blue);
+    border:none; cursor:pointer; display:flex; align-items:center; justify-content:center;
+    flex-shrink:0; transition:background .2s, opacity .2s;
+    margin-left:8px;
+  }
+  .send-btn:hover { background:var(--accent-blue-hover); }
+  .send-btn:disabled { opacity:.4; cursor:not-allowed; background:rgba(74,127,212,.4); }
+  .send-btn svg { width:16px; height:16px; }
+  .input-bottom { display:flex; align-items:center; justify-content:space-between; padding:6px 14px 10px; }
+  .input-tools { display:flex; gap:6px; }
+  .tool-btn { background:none; border:none; cursor:pointer; color:var(--text-muted); font-size:12px; padding:4px 8px; border-radius:6px; transition:all .2s; display:flex; align-items:center; gap:5px; }
+  .tool-btn:hover { background:rgba(255,255,255,.06); color:var(--text-primary); }
+  .input-info { font-size:11px; color:var(--text-dim); }
+
+  /* MODEL INDICATOR */
+  .model-badge { font-size:11px; color:var(--text-dim); display:flex; align-items:center; gap:5px; }
+  .model-dot { width:6px; height:6px; border-radius:50%; background:#4a7fd4; animation:pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:.5} 50%{opacity:1} }
+
+  /* SCROLL TO BOTTOM */
+  .scroll-bottom-btn {
+    position:absolute; bottom:100px; right:20px;
+    width:36px; height:36px; border-radius:50%;
+    background:rgba(30,32,26,.9); border:1px solid var(--border-subtle);
+    cursor:pointer; display:none; align-items:center; justify-content:center;
+    color:var(--text-muted); transition:all .2s; z-index:10;
+  }
+  .scroll-bottom-btn.visible { display:flex; }
+  .scroll-bottom-btn:hover { background:rgba(30,32,26,1); color:var(--text-primary); }
+
+  /* CONTEXT MENU */
+  .context-menu {
+    position:fixed; z-index:200; background:#1e201a;
+    border:1px solid var(--border-subtle); border-radius:10px;
+    padding:6px; min-width:150px; display:none; box-shadow:0 8px 24px rgba(0,0,0,.5);
+  }
+  .context-menu.visible { display:block; }
+  .context-item { padding:8px 12px; font-size:13px; color:var(--text-muted); cursor:pointer; border-radius:6px; transition:all .2s; }
+  .context-item:hover { background:rgba(255,255,255,.07); color:var(--text-primary); }
+  .context-item.danger:hover { background:rgba(220,50,50,.1); color:#e55; }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-left">
+    <button class="sidebar-toggle" id="sidebarToggle" title="Toggle sidebar">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+        <rect x="2" y="4" width="12" height="1.5" rx=".75" fill="currentColor"/>
+        <rect x="2" y="7.25" width="12" height="1.5" rx=".75" fill="currentColor"/>
+        <rect x="2" y="10.5" width="12" height="1.5" rx=".75" fill="currentColor"/>
+      </svg>
+    </button>
+    <a href="index.html" class="nav-logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="28" height="28" style="flex-shrink:0;vertical-align:middle;">
+  <g transform="translate(50,50)">
+    <g transform="rotate(0)"><polygon points="-3,-10 4,-14 1,-42 -7,-35" fill="#d4cfc5"/></g>
+    <g transform="rotate(40)"><polygon points="-3,-10 4,-14 1,-42 -7,-35" fill="#c0bbb1"/></g>
+    <g transform="rotate(80)"><polygon points="-3,-10 4,-14 1,-42 -7,-35" fill="#d4cfc5"/></g>
+    <g transform="rotate(120)"><polygon points="-3,-10 4,-14 1,-42 -7,-35" fill="#c0bbb1"/></g>
+    <g transform="rotate(160)"><polygon points="-3,-10 4,-14 1,-42 -7,-35" fill="#d4cfc5"/></g>
+    <g transform="rotate(200)"><polygon points="-3,-10 4,-14 1,-42 -7,-35" fill="#c0bbb1"/></g>
+    <g transform="rotate(240)"><polygon points="-3,-10 4,-14 1,-42 -7,-35" fill="#d4cfc5"/></g>
+    <g transform="rotate(280)"><polygon points="-3,-10 4,-14 1,-42 -7,-35" fill="#c0bbb1"/></g>
+    <g transform="rotate(320)"><polygon points="-3,-10 4,-14 1,-42 -7,-35" fill="#d4cfc5"/></g>
+  </g>
+</svg> Obliva</a>
+  </div>
+  <div class="nav-right">
+    <select class="nav-model-select" id="modelSelect">
+      <option value="gpt4o">GPT-4o</option>
+      <option value="claude3">Claude 3.5 Sonnet</option>
+      <option value="llama">Llama 3.1 405B</option>
+      <option value="gemini">Gemini 1.5 Pro</option>
+      <option value="mistral">Mistral Large</option>
+    </select>
+    <button class="btn-new-chat" id="newChatBtn">+ New Chat</button>
+    <a href="index.html" class="btn-back">← Home</a>
+  </div>
+</nav>
+
+<div class="layout">
+  <!-- SIDEBAR -->
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-inner">
+      <div class="sidebar-section-title">Today</div>
+      <div class="chat-item active" onclick="loadChat(this,'How does quantum computing work?')">
+        <span class="chat-item-icon">💬</span>
+        <span class="chat-item-text">Quantum computing basics</span>
+      </div>
+      <div class="chat-item" onclick="loadChat(this,'Write a Python script for data analysis')">
+        <span class="chat-item-icon">💬</span>
+        <span class="chat-item-text">Python data analysis script</span>
+      </div>
+
+      <div class="sidebar-section-title">Yesterday</div>
+      <div class="chat-item" onclick="loadChat(this,'Explain React hooks with examples')">
+        <span class="chat-item-icon">💬</span>
+        <span class="chat-item-text">React hooks explained</span>
+      </div>
+      <div class="chat-item" onclick="loadChat(this,'Best marketing strategies for SaaS')">
+        <span class="chat-item-icon">💬</span>
+        <span class="chat-item-text">SaaS marketing strategies</span>
+      </div>
+      <div class="chat-item" onclick="loadChat(this,'Summarize the history of the Roman Empire')">
+        <span class="chat-item-icon">💬</span>
+        <span class="chat-item-text">Roman Empire history</span>
+      </div>
+
+      <div class="sidebar-section-title">This Week</div>
+      <div class="chat-item" onclick="loadChat(this,'Write a cover letter for software engineer')">
+        <span class="chat-item-icon">💬</span>
+        <span class="chat-item-text">Software engineer cover letter</span>
+      </div>
+      <div class="chat-item" onclick="loadChat(this,'What are the best travel destinations in Asia?')">
+        <span class="chat-item-icon">💬</span>
+        <span class="chat-item-text">Best travel destinations Asia</span>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-user" id="sidebarUser" onclick="window.location.href='login.html'">
+          <div class="user-avatar" id="userAvatar">U</div>
+          <div class="user-info">
+            <div class="user-name" id="userName">User Account</div>
+            <div class="user-plan" id="userPlan">Pro Plan</div>
+          </div>
+        </div>
+        <button onclick="signOut()" style="width:100%;margin-top:8px;background:rgba(229,85,85,.08);border:1px solid rgba(229,85,85,.15);color:#c87070;border-radius:7px;padding:7px;font-family:'DM Sans',sans-serif;font-size:12px;cursor:pointer;transition:all .2s;" onmouseover="this.style.background='rgba(229,85,85,.15)'" onmouseout="this.style.background='rgba(229,85,85,.08)'">Sign Out</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHAT AREA -->
+  <div class="chat-area" id="chatArea">
+    <!-- WELCOME -->
+    <div class="welcome-screen" id="welcomeScreen">
+      <div class="welcome-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="40" height="40" style="display:inline-block;vertical-align:middle;">
+  <defs>
+    <linearGradient id="mg3" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#e8e4d9"/>
+      <stop offset="50%" stop-color="#b0aba0"/>
+      <stop offset="100%" stop-color="#6a6860"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(50,50)">
+    <g transform="rotate(0)"><polygon points="-3,-10 4,-14 1,-40 -6,-34" fill="url(#mg3)"/></g>
+    <g transform="rotate(40)"><polygon points="-3,-10 4,-14 1,-40 -6,-34" fill="url(#mg3)"/></g>
+    <g transform="rotate(80)"><polygon points="-3,-10 4,-14 1,-40 -6,-34" fill="url(#mg3)"/></g>
+    <g transform="rotate(120)"><polygon points="-3,-10 4,-14 1,-40 -6,-34" fill="url(#mg3)"/></g>
+    <g transform="rotate(160)"><polygon points="-3,-10 4,-14 1,-40 -6,-34" fill="url(#mg3)"/></g>
+    <g transform="rotate(200)"><polygon points="-3,-10 4,-14 1,-40 -6,-34" fill="url(#mg3)"/></g>
+    <g transform="rotate(240)"><polygon points="-3,-10 4,-14 1,-40 -6,-34" fill="url(#mg3)"/></g>
+    <g transform="rotate(280)"><polygon points="-3,-10 4,-14 1,-40 -6,-34" fill="url(#mg3)"/></g>
+    <g transform="rotate(320)"><polygon points="-3,-10 4,-14 1,-40 -6,-34" fill="url(#mg3)"/></g>
+  </g>
+</svg></div>
+      <h1 class="welcome-title">Ask anything privately</h1>
+      <p class="welcome-sub">Your conversations are completely private and never used for training. Choose from 100+ AI models below.</p>
+      <div class="suggestion-grid">
+        <div class="suggestion-card" onclick="sendSuggestion('Explain quantum entanglement in simple terms')">
+          <div class="suggestion-card-title">🔬 Science</div>
+          <div class="suggestion-card-desc">Explain quantum entanglement in simple terms</div>
+        </div>
+        <div class="suggestion-card" onclick="sendSuggestion('Write a Python function to parse JSON data')">
+          <div class="suggestion-card-title">💻 Code</div>
+          <div class="suggestion-card-desc">Write a Python function to parse JSON data</div>
+        </div>
+        <div class="suggestion-card" onclick="sendSuggestion('What are the best practices for remote team management?')">
+          <div class="suggestion-card-title">📊 Business</div>
+          <div class="suggestion-card-desc">Best practices for remote team management</div>
+        </div>
+        <div class="suggestion-card" onclick="sendSuggestion('Write a short story about a time traveler who gets stuck')">
+          <div class="suggestion-card-title">✍️ Creative</div>
+          <div class="suggestion-card-desc">Write a short story about a time traveler</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MESSAGES -->
+    <div class="messages-container" id="messagesContainer" style="display:none;">
+    </div>
+
+    <!-- SCROLL BUTTON -->
+    <button class="scroll-bottom-btn" id="scrollBottomBtn" onclick="scrollToBottom()">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+        <path d="M7 2v10M3 8l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </button>
+
+    <!-- INPUT -->
+    <div class="input-area">
+      <div class="input-wrapper">
+        <div class="input-top">
+          <textarea id="chat-input" placeholder="Ask anything privately…" rows="1"></textarea>
+          <button class="send-btn" id="sendBtn" onclick="sendMessage()" disabled>
+            <svg viewBox="0 0 16 16" fill="none">
+              <path d="M8 2L8 14M3 9L8 14L13 9" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" transform="rotate(180 8 8)"/>
+            </svg>
+          </button>
+        </div>
+        <div class="input-bottom">
+          <div class="input-tools">
+            <button class="tool-btn" title="Attach file">📎 Attach</button>
+            <button class="tool-btn" id="apiKeyBtn" title="Set Obliva API Key" onclick="showApiKeyDialog()" style="color:var(--gold)">🔑 API Key</button>
+            <button class="tool-btn" title="Web search" onclick="toggleWebSearch(this)">🔍 Search</button>
+            <button class="tool-btn" title="Deep research">🧪 Research</button>
+          </div>
+          <div class="model-badge">
+            <span class="model-dot"></span>
+            <span id="currentModelBadge">GPT-4o</span>
+          </div>
+        </div>
+      </div>
+      <div class="input-info" style="text-align:center;margin-top:8px;">
+        AI can make mistakes. Consider checking important information.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CONTEXT MENU -->
+<div class="context-menu" id="contextMenu">
+  <div class="context-item" onclick="copyMsgFromContext()">📋 Copy</div>
+  <div class="context-item" onclick="regenerateFromContext()">🔄 Regenerate</div>
+  <div class="context-item danger" onclick="deleteMsgFromContext()">🗑 Delete</div>
+</div>
+
+<script>
+let isWelcome = true;
+let isThinking = false;
+let webSearchEnabled = false;
+let contextMsgEl = null;
+let chatHistory = [];
+
+const modelNames = {
+  gpt4o: 'GPT-4o',
+  claude3: 'Claude 3.5 Sonnet',
+  llama: 'Llama 3.1 405B',
+  gemini: 'Gemini 1.5 Pro',
+  mistral: 'Mistral Large'
+};
+
+
+const textarea = document.getElementById('chat-input');
+const sendBtn = document.getElementById('sendBtn');
+const messagesContainer = document.getElementById('messagesContainer');
+const welcomeScreen = document.getElementById('welcomeScreen');
+const scrollBottomBtn = document.getElementById('scrollBottomBtn');
+
+// Auto-resize textarea
+textarea.addEventListener('input', () => {
+  textarea.style.height = 'auto';
+  textarea.style.height = Math.min(textarea.scrollHeight, 200) + 'px';
+  sendBtn.disabled = textarea.value.trim() === '';
+});
+
+// Send on Enter (Shift+Enter for newline)
+textarea.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    if (!sendBtn.disabled && !isThinking) sendMessage();
+  }
+});
+
+// Model select
+document.getElementById('modelSelect').addEventListener('change', (e) => {
+  document.getElementById('currentModelBadge').textContent = modelNames[e.target.value];
+});
+
+// Sidebar toggle
+document.getElementById('sidebarToggle').addEventListener('click', () => {
+  const sidebar = document.getElementById('sidebar');
+  sidebar.classList.toggle('collapsed');
+});
+
+// New chat
+document.getElementById('newChatBtn').addEventListener('click', () => {
+  chatHistory = [];
+  messagesContainer.innerHTML = '';
+  messagesContainer.style.display = 'none';
+  welcomeScreen.style.display = 'flex';
+  isWelcome = true;
+  textarea.value = '';
+  textarea.style.height = 'auto';
+  sendBtn.disabled = true;
+  document.querySelectorAll('.chat-item').forEach(i => i.classList.remove('active'));
+});
+
+// Scroll monitoring
+messagesContainer.addEventListener('scroll', () => {
+  const isAtBottom = messagesContainer.scrollHeight - messagesContainer.scrollTop - messagesContainer.clientHeight < 100;
+  scrollBottomBtn.classList.toggle('visible', !isAtBottom);
+});
+
+function scrollToBottom() {
+  messagesContainer.scrollTo({ top: messagesContainer.scrollHeight, behavior: 'smooth' });
+}
+
+function sendSuggestion(text) {
+  textarea.value = text;
+  sendBtn.disabled = false;
+  sendMessage();
+}
+
+// ── VENICE API CONFIG ─────────────────────────────────
+var VENICE_KEY = localStorage.getItem('obliva_venice_key') || '';
+var VENICE_BASE = 'https://api.obliva.ai/api/v1';
+var webSearchOn = false;
+
+function getSelectedModel() {
+  var sel = document.getElementById('modelSelect');
+  return sel ? sel.value : 'venice-uncensored';
+}
+
+async function sendMessage() {
+  const text = textarea.value.trim();
+  if (!text || isThinking) return;
+
+  if (isWelcome) {
+    welcomeScreen.style.display = 'none';
+    messagesContainer.style.display = 'block';
+    isWelcome = false;
+  }
+
+  addMessage('user', text);
+  chatHistory.push({ role: 'user', content: text });
+  textarea.value = '';
+  textarea.style.height = 'auto';
+  sendBtn.disabled = true;
+
+  const thinkingEl = addThinking();
+  isThinking = true;
+  scrollToBottom();
+
+  // No API key — show setup prompt
+  if (!VENICE_KEY) {
+    setTimeout(() => {
+      thinkingEl.remove();
+      addMessage('ai', '🔑 **Obliva API key not set.**
+
+To enable real AI responses:
+1. Get a free API key at [obliva.ai/settings/api](https://obliva.ai/settings/api)
+2. Click the ⚙️ key icon below the chat input
+3. Paste your key and save
+
+Or continue in **demo mode** — I'll respond with example answers.');
+      isThinking = false;
+      scrollToBottom();
+    }, 600);
+    return;
+  }
+
+  try {
+    const body = {
+      model: getSelectedModel(),
+      messages: chatHistory,
+      stream: true,
+      venice_parameters: {
+        include_venice_system_prompt: true,
+        enable_web_search: webSearchOn ? 'auto' : 'off'
+      }
+    };
+
+    const res = await fetch(VENICE_BASE + '/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + VENICE_KEY
+      },
+      body: JSON.stringify(body)
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error?.message || 'API error ' + res.status);
+    }
+
+    // Stream response
+    thinkingEl.remove();
+    const msgId = 'msg-' + Date.now();
+    addMessage('ai', '', msgId);
+    const bubble = document.querySelector('[data-id="' + msgId + '"] .msg-bubble');
+    let fullText = '';
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const chunk = decoder.decode(value);
+      const lines = chunk.split('\n');
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue;
+        const data = line.slice(6).trim();
+        if (data === '[DONE]') break;
+        try {
+          const json = JSON.parse(data);
+          const delta = json.choices?.[0]?.delta?.content || '';
+          if (delta) {
+            fullText += delta;
+            bubble.innerHTML = formatMessage(fullText);
+            scrollToBottom();
+          }
+        } catch(e) {}
+      }
+    }
+
+    chatHistory.push({ role: 'assistant', content: fullText });
+
+  } catch(e) {
+    thinkingEl.remove();
+    addMessage('ai', '❌ Error: ' + e.message + '\n\nCheck your Obliva API key or try again.');
+  }
+
+  isThinking = false;
+  scrollToBottom();
+}
+
+
+function addMessage(role, content) {
+  const msgId = 'msg-' + Date.now();
+  const isUser = role === 'user';
+  const time = new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+
+  const div = document.createElement('div');
+  div.className = `message ${role}`;
+  div.dataset.id = msgId;
+
+  const avatarHtml = isUser
+    ? `<div class="msg-avatar user-av">U</div>`
+    : `<div class="msg-avatar ai-av"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="18" height="18" style="display:inline-block;vertical-align:middle;">
+  <defs>
+    <linearGradient id="mg6" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#e8e4d9"/>
+      <stop offset="50%" stop-color="#b0aba0"/>
+      <stop offset="100%" stop-color="#6a6860"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(50,50)">
+    <g transform="rotate(0)"><polygon points="-3,-10 4,-14 1,-40 -6,-34" fill="url(#mg6)"/></g>
+    <g transform="rotate(40)"><polygon points="-3,-10 4,-14 1,-40 -6,-34" fill="url(#mg6)"/></g>
+    <g transform="rotate(80)"><polygon points="-3,-10 4,-14 1,-40 -6,-34" fill="url(#mg6)"/></g>
+    <g transform="rotate(120)"><polygon points="-3,-10 4,-14 1,-40 -6,-34" fill="url(#mg6)"/></g>
+    <g transform="rotate(160)"><polygon points="-3,-10 4,-14 1,-40 -6,-34" fill="url(#mg6)"/></g>
+    <g transform="rotate(200)"><polygon points="-3,-10 4,-14 1,-40 -6,-34" fill="url(#mg6)"/></g>
+    <g transform="rotate(240)"><polygon points="-3,-10 4,-14 1,-40 -6,-34" fill="url(#mg6)"/></g>
+    <g transform="rotate(280)"><polygon points="-3,-10 4,-14 1,-40 -6,-34" fill="url(#mg6)"/></g>
+    <g transform="rotate(320)"><polygon points="-3,-10 4,-14 1,-40 -6,-34" fill="url(#mg6)"/></g>
+  </g>
+</svg></div>`;
+
+  const formattedContent = formatMessage(content);
+
+  div.innerHTML = `
+    ${avatarHtml}
+    <div>
+      <div class="msg-bubble">${formattedContent}</div>
+      <div class="msg-meta">
+        <span>${time}</span>
+        ${!isUser ? '<button class="msg-copy" onclick="copyMessage(this)">Copy</button>' : ''}
+      </div>
+    </div>
+  `;
+
+  // Context menu
+  div.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    contextMsgEl = div;
+    showContextMenu(e.clientX, e.clientY);
+  });
+
+  messagesContainer.appendChild(div);
+  return div;
+}
+
+function formatMessage(text) {
+  // Convert markdown-like formatting
+  return text
+    .replace(/```(\w+)?\n([\s\S]*?)```/g, '<pre><code>$2</code></pre>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+    .replace(/\n\n/g, '</p><p>')
+    .replace(/\n/g, '<br>')
+    .replace(/^/, '<p>')
+    .replace(/$/, '</p>');
+}
+
+function addThinking() {
+  const div = document.createElement('div');
+  div.className = 'message ai';
+  div.innerHTML = `
+    <div class="msg-avatar ai-av"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="18" height="18" style="display:inline-block;vertical-align:middle;">
+  <defs>
+    <linearGradient id="mg7" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#e8e4d9"/>
+      <stop offset="50%" stop-color="#b0aba0"/>
+      <stop offset="100%" stop-color="#6a6860"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(50,50)">
+    <g transform="rotate(0)"><polygon points="-3,-10 4,-14 1,-40 -6,-34" fill="url(#mg7)"/></g>
+    <g transform="rotate(40)"><polygon points="-3,-10 4,-14 1,-40 -6,-34" fill="url(#mg7)"/></g>
+    <g transform="rotate(80)"><polygon points="-3,-10 4,-14 1,-40 -6,-34" fill="url(#mg7)"/></g>
+    <g transform="rotate(120)"><polygon points="-3,-10 4,-14 1,-40 -6,-34" fill="url(#mg7)"/></g>
+    <g transform="rotate(160)"><polygon points="-3,-10 4,-14 1,-40 -6,-34" fill="url(#mg7)"/></g>
+    <g transform="rotate(200)"><polygon points="-3,-10 4,-14 1,-40 -6,-34" fill="url(#mg7)"/></g>
+    <g transform="rotate(240)"><polygon points="-3,-10 4,-14 1,-40 -6,-34" fill="url(#mg7)"/></g>
+    <g transform="rotate(280)"><polygon points="-3,-10 4,-14 1,-40 -6,-34" fill="url(#mg7)"/></g>
+    <g transform="rotate(320)"><polygon points="-3,-10 4,-14 1,-40 -6,-34" fill="url(#mg7)"/></g>
+  </g>
+</svg></div>
+    <div class="msg-bubble">
+      <div class="thinking">
+        <span></span><span></span><span></span>
+      </div>
+    </div>
+  `;
+  messagesContainer.appendChild(div);
+  scrollToBottom();
+  return div;
+}
+
+function copyMessage(btn) {
+  const bubble = btn.closest('.message').querySelector('.msg-bubble');
+  const text = bubble.innerText;
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = 'Copy', 2000);
+  });
+}
+
+function toggleWebSearch(btn) {
+  webSearchOn = !webSearchOn;
+  btn.style.color = webSearchOn ? '#4a7fd4' : '';
+  btn.style.background = webSearchOn ? 'rgba(74,127,212,.15)' : '';
+  webSearchOn = !webSearchOn;
+  btn.style.color = webSearchOn ? '#4a7fd4' : '';
+  btn.style.background = webSearchOn ? 'rgba(74,127,212,.15)' : '';
+
+  webSearchEnabled = !webSearchEnabled;
+  btn.style.background = webSearchEnabled ? 'rgba(74,127,212,.2)' : '';
+  btn.style.color = webSearchEnabled ? '#4a7fd4' : '';
+}
+
+function loadChat(el, firstMsg) {
+  document.querySelectorAll('.chat-item').forEach(i => i.classList.remove('active'));
+  el.classList.add('active');
+  chatHistory = [];
+  messagesContainer.innerHTML = '';
+  welcomeScreen.style.display = 'none';
+  messagesContainer.style.display = 'block';
+  isWelcome = false;
+
+  // Simulate loaded conversation
+  addMessage('user', firstMsg);
+  setTimeout(() => {
+    addMessage('ai', getAIResponse(firstMsg));
+    scrollToBottom();
+  }, 200);
+}
+
+// Context menu
+function showContextMenu(x, y) {
+  const menu = document.getElementById('contextMenu');
+  menu.style.left = x + 'px';
+  menu.style.top = y + 'px';
+  menu.classList.add('visible');
+}
+
+document.addEventListener('click', () => {
+  document.getElementById('contextMenu').classList.remove('visible');
+  contextMsgEl = null;
+});
+
+function copyMsgFromContext() {
+  if (!contextMsgEl) return;
+  const text = contextMsgEl.querySelector('.msg-bubble').innerText;
+  navigator.clipboard.writeText(text);
+}
+
+function regenerateFromContext() {
+  if (!contextMsgEl) return;
+  // Remove last AI message and regenerate
+  const msgs = Array.from(messagesContainer.querySelectorAll('.message'));
+  const idx = msgs.indexOf(contextMsgEl);
+  if (idx > 0) {
+    contextMsgEl.remove();
+    const thinking = addThinking();
+    isThinking = true;
+    setTimeout(() => {
+      thinking.remove();
+      const lastUserMsg = chatHistory.filter(m => m.role === 'user').pop();
+      if (lastUserMsg) {
+        addMessage('ai', getAIResponse(lastUserMsg.content));
+      }
+      isThinking = false;
+      scrollToBottom();
+    }, 1200);
+  }
+}
+
+function deleteMsgFromContext() {
+  if (!contextMsgEl) return;
+  contextMsgEl.remove();
+  contextMsgEl = null;
+}
+</script>
+
+<script>
+// ── SUPABASE AUTH CHECK ──────────────────────────────
+(function(){
+  var url = localStorage.getItem('ob_url') || 'https://wbeseejfshcqdgfflkfj.supabase.co';
+  var key = localStorage.getItem('ob_key') || 'sb_publishable_qAUQCX_dTL1T8UnThj5KMg_j54Nt9hy';
+  var user = null;
+  try{ user = JSON.parse(localStorage.getItem('ob_user') || 'null'); }catch(e){}
+
+  // Load user info into sidebar
+  function loadUser(u){
+    if(!u) return;
+    var name = (u.user_metadata && u.user_metadata.full_name) || u.email || 'User';
+    var email = u.email || '';
+    var initial = name.charAt(0).toUpperCase();
+    var el = document.getElementById('userName');
+    var av = document.getElementById('userAvatar');
+    var pl = document.getElementById('userPlan');
+    if(el) el.textContent = name;
+    if(av) av.textContent = initial;
+    if(pl) pl.textContent = u.demo ? 'Demo Mode' : (email || 'Pro Plan');
+  }
+
+  if(user) loadUser(user);
+
+  // Check live session
+  if(url && key && window.supabase){
+    try{
+      var sb = window.supabase.createClient(url, key);
+      sb.auth.getSession().then(function(r){
+        if(r.data && r.data.session){
+          loadUser(r.data.session.user);
+          localStorage.setItem('ob_user', JSON.stringify(r.data.session.user));
+        }
+      });
+    }catch(e){}
+  }
+
+  window.signOut = async function(){
+    var url = localStorage.getItem('ob_url') || 'https://wbeseejfshcqdgfflkfj.supabase.co';
+    var key = localStorage.getItem('ob_key') || 'sb_publishable_qAUQCX_dTL1T8UnThj5KMg_j54Nt9hy';
+    if(url && key && window.supabase){
+      try{
+        var sb = window.supabase.createClient(url, key);
+        await sb.auth.signOut();
+      }catch(e){}
+    }
+    localStorage.removeItem('ob_user');
+    location.href = 'login.html';
+  };
+})();
+</script>
+
+<div id="apiKeyOverlay" style="display:none;position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.8);display:none;align-items:center;justify-content:center;padding:20px;">
+  <div style="background:#1a1c14;border:1px solid rgba(201,169,110,.2);border-radius:16px;padding:28px;max-width:420px;width:100%;">
+    <h3 style="font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:400;margin-bottom:6px;">🔑 Obliva API Key</h3>
+    <p style="font-size:13px;color:#8a8778;margin-bottom:16px;line-height:1.6;">Get your free API key at <a href="https://obliva.ai/settings/api" target="_blank" style="color:#4a7fd4;">obliva.ai/settings/api</a></p>
+    <input id="apiKeyInput" type="password" placeholder="sk-..." style="width:100%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:11px 14px;color:#e8e4d9;font-family:'DM Sans',sans-serif;font-size:14px;outline:none;margin-bottom:12px;">
+    <div style="display:flex;gap:8px;">
+      <button onclick="saveApiKey()" style="flex:1;background:#4a7fd4;color:#fff;border:none;border-radius:8px;padding:11px;font-family:'DM Sans',sans-serif;font-size:13px;cursor:pointer;">Save Key</button>
+      <button onclick="closeApiKey()" style="flex:1;background:rgba(255,255,255,.06);color:#8a8778;border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:11px;font-family:'DM Sans',sans-serif;font-size:13px;cursor:pointer;">Cancel</button>
+    </div>
+    <div id="apiKeyStatus" style="font-size:12px;margin-top:10px;text-align:center;"></div>
+  </div>
+</div>
+
+<script>
+function showApiKeyDialog() {
+  var ov = document.getElementById('apiKeyOverlay');
+  ov.style.display = 'flex';
+  var inp = document.getElementById('apiKeyInput');
+  inp.value = localStorage.getItem('obliva_venice_key') || '';
+  inp.focus();
+}
+function closeApiKey() {
+  document.getElementById('apiKeyOverlay').style.display = 'none';
+}
+function saveApiKey() {
+  var key = document.getElementById('apiKeyInput').value.trim();
+  if (!key) { document.getElementById('apiKeyStatus').innerHTML = '<span style="color:#e55555">Please enter a key</span>'; return; }
+  VENICE_KEY = key;
+  localStorage.setItem('obliva_venice_key', key);
+  document.getElementById('apiKeyStatus').innerHTML = '<span style="color:#55aa77">✓ Saved! Try sending a message.</span>';
+  setTimeout(closeApiKey, 1200);
+}
+document.getElementById('apiKeyOverlay').addEventListener('click', function(e){ if(e.target===this) closeApiKey(); });
+
+// Load key on boot
+(function(){ VENICE_KEY = localStorage.getItem('obliva_venice_key') || ''; })();
+
+// Fix web search toggle
+function toggleWebSearch(btn) {
+  webSearchOn = !webSearchOn;
+  btn.style.color = webSearchOn ? '#4a7fd4' : '';
+  btn.style.background = webSearchOn ? 'rgba(74,127,212,.15)' : '';
+  btn.style.borderRadius = '6px';
+}
+</script>
+</body>
+</html>

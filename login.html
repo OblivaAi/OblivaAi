@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Obliva – Sign In</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg-dark:#1a1c14;--gold:#c9a96e;--text-primary:#e8e4d9;--text-muted:#8a8778;--text-dim:#5a5a4a;--blue:#4a7fd4;--blue-h:#5a8fe4;--border:rgba(201,169,110,.15);--bs:rgba(255,255,255,.06);--err:#e55555;--ok:#55aa77;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg-dark);color:var(--text-primary);min-height:100vh;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;}
+.bg{position:fixed;inset:0;background:linear-gradient(170deg,#2a3020,#1a1f13 30%,#141810 60%,#0e100a);}
+.bg::before{content:'';position:absolute;inset:-50%;background-image:repeating-linear-gradient(-5deg,transparent,transparent 18px,rgba(100,120,70,.03) 18px,rgba(100,120,70,.03) 19px);animation:sh 8s ease-in-out infinite alternate;}
+@keyframes sh{0%{transform:translateY(0)}100%{transform:translateY(-20px)}}
+.wrap{position:relative;z-index:1;width:100%;max-width:420px;padding:20px;}
+.logo{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:28px;}
+.logo-name{font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:400;letter-spacing:.02em;}
+.tabs{display:flex;margin-bottom:24px;background:rgba(255,255,255,.04);border-radius:10px;padding:4px;}
+.tab{flex:1;padding:9px;text-align:center;border-radius:7px;font-size:13px;cursor:pointer;transition:all .2s;color:var(--text-muted);border:none;background:none;font-family:'DM Sans',sans-serif;}
+.tab.active{background:rgba(74,127,212,.2);color:var(--blue);}
+.card{background:rgba(14,16,10,.85);backdrop-filter:blur(20px);border:1px solid var(--border);border-radius:16px;padding:26px;}
+/* alerts */
+.alert{border-radius:8px;padding:11px 14px;font-size:13px;margin-bottom:16px;display:none;line-height:1.5;}
+.alert.show{display:block;}
+.a-ok{background:rgba(85,170,119,.1);border:1px solid rgba(85,170,119,.25);color:var(--ok);}
+.a-err{background:rgba(229,85,85,.1);border:1px solid rgba(229,85,85,.25);color:var(--err);}
+.a-info{background:rgba(74,127,212,.1);border:1px solid rgba(74,127,212,.25);color:#6a9fe4;}
+/* config notice */
+.cfg-notice{background:rgba(201,169,110,.07);border:1px solid rgba(201,169,110,.2);border-radius:10px;padding:13px 15px;margin-bottom:18px;font-size:12px;color:var(--gold);line-height:1.6;}
+.cfg-notice strong{display:block;margin-bottom:3px;font-size:13px;}
+.cfg-notice.hide{display:none;}
+/* form */
+.fg{margin-bottom:16px;}
+label.fl{display:block;font-size:11px;color:var(--text-muted);margin-bottom:6px;letter-spacing:.05em;}
+input.fi{width:100%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:11px 14px;color:var(--text-primary);font-family:'DM Sans',sans-serif;font-size:14px;outline:none;transition:border-color .2s;}
+input.fi:focus{border-color:rgba(74,127,212,.5);background:rgba(255,255,255,.07);}
+input.fi.err{border-color:var(--err);}
+input.fi::placeholder{color:var(--text-dim);}
+.fe{font-size:11px;color:var(--err);margin-top:4px;display:none;}
+.fe.show{display:block;}
+.pw-wrap{position:relative;}
+.pw-wrap input{padding-right:40px;}
+.tpw{position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--text-muted);font-size:14px;}
+.tpw:hover{color:var(--text-primary);}
+.forgot{display:block;text-align:right;font-size:12px;color:var(--text-muted);margin-top:5px;cursor:pointer;}
+.forgot:hover{color:var(--text-primary);}
+/* buttons */
+.btn{width:100%;background:var(--blue);color:#fff;border:none;border-radius:8px;padding:12px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500;cursor:pointer;transition:background .2s;margin-top:6px;position:relative;}
+.btn:hover{background:var(--blue-h);}
+.btn:disabled{opacity:.6;cursor:not-allowed;}
+.btn .spin{display:none;width:16px;height:16px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;margin:0 auto;}
+.btn.ld .bt{display:none;}
+.btn.ld .spin{display:block;}
+@keyframes sp{to{transform:rotate(360deg)}}
+/* divider */
+.div{display:flex;align-items:center;gap:10px;margin:18px 0;}
+.dl{flex:1;height:1px;background:var(--bs);}
+.dt{font-size:12px;color:var(--text-dim);}
+/* social */
+.socials{display:flex;flex-direction:column;gap:10px;}
+.sbtn{width:100%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:11px 16px;font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text-muted);cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:10px;position:relative;}
+.sbtn:hover{background:rgba(255,255,255,.09);color:var(--text-primary);border-color:rgba(255,255,255,.15);}
+.sbtn:disabled{opacity:.5;cursor:not-allowed;}
+.ss{display:none;width:14px;height:14px;border:2px solid rgba(255,255,255,.2);border-top-color:currentColor;border-radius:50%;animation:sp .7s linear infinite;position:absolute;right:14px;}
+.sbtn.ld .ss{display:block;}
+/* pw strength */
+.pws{margin-top:6px;}
+.pwb{height:3px;background:rgba(255,255,255,.08);border-radius:2px;overflow:hidden;}
+.pwf{height:100%;border-radius:2px;transition:width .3s,background .3s;width:0;}
+.pwl{font-size:11px;margin-top:4px;}
+/* terms / footer */
+.terms{font-size:11px;color:var(--text-dim);text-align:center;margin-top:16px;line-height:1.5;}
+.terms a{color:var(--text-muted);}
+.back{display:block;text-align:center;margin-top:18px;font-size:13px;color:var(--text-muted);text-decoration:none;}
+.back:hover{color:var(--text-primary);}
+/* SETUP MODAL */
+.ov{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity .2s;}
+.ov.show{opacity:1;pointer-events:all;}
+.om{background:#1a1c14;border:1px solid var(--border);border-radius:16px;padding:28px;max-width:480px;width:100%;max-height:88vh;overflow-y:auto;}
+.om h2{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:400;margin-bottom:6px;}
+.om p{color:var(--text-muted);font-size:13px;line-height:1.6;margin-bottom:18px;}
+.sf{margin-bottom:14px;}
+.sf label{display:block;font-size:11px;color:var(--text-muted);margin-bottom:6px;letter-spacing:.04em;}
+.sf input{width:100%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:7px;padding:10px 12px;color:var(--text-primary);font-family:'DM Sans',sans-serif;font-size:13px;outline:none;transition:border-color .2s;}
+.sf input:focus{border-color:rgba(74,127,212,.4);}
+.sf input::placeholder{color:var(--text-dim);}
+.badge{display:inline-block;background:rgba(74,127,212,.15);color:var(--blue);font-size:10px;padding:3px 8px;border-radius:20px;margin-bottom:10px;letter-spacing:.06em;}
+.step{display:none;}
+.step.show{display:block;}
+.ob{width:100%;background:var(--blue);color:#fff;border:none;border-radius:8px;padding:11px;font-family:'DM Sans',sans-serif;font-size:13px;cursor:pointer;transition:background .2s;margin-top:8px;}
+.ob:hover{background:var(--blue-h);}
+.sk{width:100%;background:none;border:1px solid var(--bs);color:var(--text-muted);border-radius:8px;padding:10px;font-family:'DM Sans',sans-serif;font-size:13px;cursor:pointer;margin-top:8px;}
+.sk:hover{color:var(--text-primary);}
+.gl{color:var(--blue);text-decoration:none;font-size:12px;}
+.gl:hover{text-decoration:underline;}
+.guide-box{background:rgba(255,255,255,.03);border:1px solid var(--bs);border-radius:10px;padding:14px;margin-bottom:12px;font-size:12px;color:var(--text-muted);line-height:1.7;}
+.guide-box strong{color:var(--text-primary);font-size:13px;display:block;margin-bottom:6px;}
+code{background:rgba(255,255,255,.07);padding:1px 5px;border-radius:3px;font-size:11px;font-family:monospace;}
+</style>
+</head>
+<body>
+<div class="bg"></div>
+
+<!-- ── SETUP MODAL ─────────────────────────────────── -->
+<div class="ov" id="ov" onclick="if(event.target===this)skipSetup()">
+  <div class="om">
+    <div class="step show" id="s1">
+      <span class="badge">STEP 1 OF 2</span>
+      <h2>⚙️ Connect Supabase</h2>
+      <p>Obliva uses <strong style="color:var(--text-primary)">Supabase</strong> for real authentication (100% free). <a class="gl" href="https://supabase.com/dashboard" target="_blank">Create free project →</a></p>
+      <div class="sf">
+        <label>SUPABASE PROJECT URL</label>
+        <input id="cfgUrl" placeholder="https://xxxxxxxxxxxx.supabase.co" value="https://wbeseejfshcqdgfflkfj.supabase.co">
+      </div>
+      <div class="sf">
+        <label>SUPABASE ANON KEY (public)</label>
+        <input id="cfgKey" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." value="sb_publishable_qAUQCX_dTL1T8UnThj5KMg_j54Nt9hy">
+        <div style="font-size:11px;color:var(--text-dim);margin-top:5px;">Found in: Supabase Dashboard → Project Settings → API</div>
+      </div>
+      <button class="ob" onclick="saveS1()">Save & Continue →</button>
+      <button class="sk" onclick="skipSetup()">Skip — use demo mode</button>
+    </div>
+
+    <div class="step" id="s2">
+      <span class="badge">STEP 2 OF 2 — OPTIONAL</span>
+      <h2>🔐 Enable OAuth</h2>
+      <p>Set up Google & GitHub login in your Supabase project.</p>
+      <div class="guide-box">
+        <strong>Google OAuth</strong>
+        1. <a class="gl" href="https://console.cloud.google.com/apis/credentials" target="_blank">Google Cloud Console</a> → Create OAuth 2.0 Client<br>
+        2. Add Authorized redirect URI: <code>https://[project-ref].supabase.co/auth/v1/callback</code><br>
+        3. Supabase Dashboard → Authentication → Providers → Google → paste Client ID & Secret
+      </div>
+      <div class="guide-box">
+        <strong>GitHub OAuth</strong>
+        1. <a class="gl" href="https://github.com/settings/applications/new" target="_blank">GitHub → New OAuth App</a><br>
+        2. Authorization callback URL: <code>https://[project-ref].supabase.co/auth/v1/callback</code><br>
+        3. Supabase Dashboard → Authentication → Providers → GitHub → paste Client ID & Secret
+      </div>
+      <div class="sf">
+        <label>YOUR SITE URL (where login.html is hosted)</label>
+        <input id="cfgSite" placeholder="http://localhost:8080  or  https://yourdomain.com">
+        <div style="font-size:11px;color:var(--text-dim);margin-top:5px;">Also add this to: Supabase → Authentication → URL Configuration → Site URL</div>
+      </div>
+      <button class="ob" onclick="saveS2()">✓ All Done — Start Using Obliva</button>
+      <button class="sk" onclick="skipSetup()">Skip — email login only</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── MAIN AUTH ────────────────────────────────────── -->
+<div class="wrap">
+  <div class="logo">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="36" height="36">
+      <g transform="translate(50,50)">
+        <g transform="rotate(0)"><polygon points="-3,-10 4,-14 1,-42 -7,-35" fill="#d4cfc5"/></g>
+        <g transform="rotate(40)"><polygon points="-3,-10 4,-14 1,-42 -7,-35" fill="#c0bbb1"/></g>
+        <g transform="rotate(80)"><polygon points="-3,-10 4,-14 1,-42 -7,-35" fill="#d4cfc5"/></g>
+        <g transform="rotate(120)"><polygon points="-3,-10 4,-14 1,-42 -7,-35" fill="#c0bbb1"/></g>
+        <g transform="rotate(160)"><polygon points="-3,-10 4,-14 1,-42 -7,-35" fill="#d4cfc5"/></g>
+        <g transform="rotate(200)"><polygon points="-3,-10 4,-14 1,-42 -7,-35" fill="#c0bbb1"/></g>
+        <g transform="rotate(240)"><polygon points="-3,-10 4,-14 1,-42 -7,-35" fill="#d4cfc5"/></g>
+        <g transform="rotate(280)"><polygon points="-3,-10 4,-14 1,-42 -7,-35" fill="#c0bbb1"/></g>
+        <g transform="rotate(320)"><polygon points="-3,-10 4,-14 1,-42 -7,-35" fill="#d4cfc5"/></g>
+      </g>
+    </svg>
+    <span class="logo-name">Obliva</span>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" id="tl" onclick="sw('login')">Sign In</button>
+    <button class="tab" id="ts" onclick="sw('signup')">Create Account</button>
+  </div>
+
+  <div class="card">
+    <div class="alert a-ok" id="aok"></div>
+    <div class="alert a-err" id="aerr"></div>
+    <div class="alert a-info" id="ainfo"></div>
+
+    <div class="cfg-notice" id="cfgNotice">
+      <strong>⚙️ Supabase not configured</strong>
+      Running in demo mode. <span class="gl" style="cursor:pointer" onclick="openSetup()">Configure real auth →</span>
+    </div>
+
+    <!-- SOCIAL -->
+    <div id="socDiv">
+      <div class="socials">
+        <button class="sbtn" id="bg" onclick="oauthGoogle()">
+          <svg width="18" height="18" viewBox="0 0 18 18"><path d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.875 2.684-6.615z" fill="#4285F4"/><path d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 009 18z" fill="#34A853"/><path d="M3.964 10.71A5.41 5.41 0 013.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 000 9c0 1.452.348 2.827.957 4.042l3.007-2.332z" fill="#FBBC05"/><path d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 00.957 4.958L3.964 6.29C4.672 4.163 6.656 3.58 9 3.58z" fill="#EA4335"/></svg>
+          Continue with Google
+          <div class="ss"></div>
+        </button>
+        <button class="sbtn" id="bgh" onclick="oauthGitHub()">
+          <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+          Continue with GitHub
+          <div class="ss"></div>
+        </button>
+      </div>
+      <div class="div"><div class="dl"></div><span class="dt">or with email</span><div class="dl"></div></div>
+    </div>
+
+    <!-- LOGIN -->
+    <form id="lf" onsubmit="doLogin(event)">
+      <div class="fg">
+        <label class="fl">EMAIL ADDRESS</label>
+        <input class="fi" id="le" type="email" placeholder="you@example.com" autocomplete="email">
+        <div class="fe" id="lee">Enter a valid email.</div>
+      </div>
+      <div class="fg">
+        <label class="fl">PASSWORD</label>
+        <div class="pw-wrap">
+          <input class="fi" id="lp" type="password" placeholder="••••••••" autocomplete="current-password">
+          <button type="button" class="tpw" onclick="tpw('lp',this)">👁</button>
+        </div>
+        <span class="forgot" onclick="showForgot()">Forgot password?</span>
+        <div class="fe" id="lpe">Password is required.</div>
+      </div>
+      <button type="submit" class="btn" id="blg">
+        <span class="bt">Sign In</span><div class="spin"></div>
+      </button>
+    </form>
+
+    <!-- SIGNUP -->
+    <form id="sf" style="display:none" onsubmit="doSignup(event)">
+      <div class="fg">
+        <label class="fl">FULL NAME</label>
+        <input class="fi" id="sn" type="text" placeholder="Alice Johnson" autocomplete="name">
+        <div class="fe" id="sne">Please enter your name.</div>
+      </div>
+      <div class="fg">
+        <label class="fl">EMAIL ADDRESS</label>
+        <input class="fi" id="se" type="email" placeholder="you@example.com" autocomplete="email">
+        <div class="fe" id="see">Enter a valid email.</div>
+      </div>
+      <div class="fg">
+        <label class="fl">PASSWORD</label>
+        <div class="pw-wrap">
+          <input class="fi" id="sp" type="password" placeholder="Min. 8 characters" autocomplete="new-password" oninput="pwStr(this.value)">
+          <button type="button" class="tpw" onclick="tpw('sp',this)">👁</button>
+        </div>
+        <div class="pws"><div class="pwb"><div class="pwf" id="pwf"></div></div><div class="pwl" id="pwl"></div></div>
+        <div class="fe" id="spe">Minimum 8 characters required.</div>
+      </div>
+      <button type="submit" class="btn" id="bsg">
+        <span class="bt">Create Account</span><div class="spin"></div>
+      </button>
+    </form>
+
+    <!-- FORGOT -->
+    <form id="ff" style="display:none" onsubmit="doForgot(event)">
+      <p style="font-size:14px;color:var(--text-muted);margin-bottom:16px;line-height:1.6">Enter your email and we'll send a reset link.</p>
+      <div class="fg">
+        <label class="fl">EMAIL ADDRESS</label>
+        <input class="fi" id="fe2" type="email" placeholder="you@example.com">
+        <div class="fe" id="fee">Enter a valid email.</div>
+      </div>
+      <button type="submit" class="btn"><span class="bt">Send Reset Link</span><div class="spin"></div></button>
+      <button type="button" onclick="sw('login')" style="width:100%;background:none;border:none;color:var(--text-muted);font-size:13px;cursor:pointer;margin-top:12px;padding:8px">← Back to Sign In</button>
+    </form>
+  </div>
+
+  <p class="terms">By continuing you agree to Obliva's <a href="#">Terms</a> &amp; <a href="#">Privacy Policy</a></p>
+  <a class="back" href="index.html">← Back to Obliva</a>
+</div>
+
+<script>
+// ── CONFIG ─────────────────────────────────────────────
+var SB_URL  = localStorage.getItem('ob_url') || 'https://wbeseejfshcqdgfflkfj.supabase.co';
+var SB_KEY  = localStorage.getItem('ob_key') || 'sb_publishable_qAUQCX_dTL1T8UnThj5KMg_j54Nt9hy';
+var SITE    = localStorage.getItem('ob_site') || (window.location.protocol === 'file:' ? 'http://localhost:8080' : window.location.origin);
+var sb      = null;
+
+function initSB(){
+  if(!SB_URL||!SB_KEY) return false;
+  try{ sb = window.supabase.createClient(SB_URL, SB_KEY); return true; }
+  catch(e){ return false; }
+}
+
+// ── BOOT ───────────────────────────────────────────────
+(async function(){
+  // Show warning if opened as file://
+if(window.location.protocol === 'file:') {
+  var warn = document.createElement('div');
+  warn.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:999;background:#c9a96e;color:#1a1c14;text-align:center;padding:10px 16px;font-size:13px;font-family:DM Sans,sans-serif;';
+  warn.innerHTML = '⚠️ Google/GitHub login butuh local server. Jalankan: <code style="background:rgba(0,0,0,.15);padding:2px 6px;border-radius:4px;">python -m http.server 8080</code> di folder file ini, lalu buka <b>http://localhost:8080/login.html</b>';
+  document.body.prepend(warn);
+}
+// Auto-configure with embedded credentials
+localStorage.setItem('ob_url', SB_URL);
+localStorage.setItem('ob_key', SB_KEY);
+var ok = initSB();
+document.getElementById('cfgNotice').classList.add('hide');
+  if(ok){
+    document.getElementById('cfgNotice').classList.add('hide'); // auto-hidden
+    // Already signed in?
+    try{
+      var r = await sb.auth.getSession();
+      if(r.data.session){ msg('ok','✓ Already signed in. Redirecting…'); setTimeout(()=>location.href='chat.html',900); return; }
+    }catch(e){}
+    // OAuth callback
+    var hash = location.hash;
+    if(hash.includes('access_token')||hash.includes('type=recovery')||hash.includes('error')){
+      await handleCB();
+    }
+  }
+})();
+
+async function handleCB(){
+  msg('info','Completing sign-in…');
+  try{
+    var {data,error} = await sb.auth.getSession();
+    if(error) throw error;
+    if(data.session){
+      saveUser(data.session.user);
+      msg('ok','✓ Welcome! Redirecting…');
+      setTimeout(()=>location.href='chat.html',1100);
+    }
+  }catch(e){ msg('err','Sign-in failed: '+e.message); }
+}
+
+// ── OAUTH ──────────────────────────────────────────────
+async function oauthGoogle(){
+  if(!sb){ msg('err','⚙️ Configure Supabase first — click "Configure real auth" above.'); return; }
+  ld('bg',true);
+  var {error} = await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:SITE+'/login.html',queryParams:{prompt:'select_account'}}});
+  if(error){ msg('err','Google error: '+error.message); ld('bg',false); }
+}
+async function oauthGitHub(){
+  if(!sb){ msg('err','⚙️ Configure Supabase first — click "Configure real auth" above.'); return; }
+  ld('bgh',true);
+  var {error} = await sb.auth.signInWithOAuth({provider:'github',options:{redirectTo:SITE+'/login.html'}});
+  if(error){ msg('err','GitHub error: '+error.message); ld('bgh',false); }
+}
+
+// ── EMAIL LOGIN ────────────────────────────────────────
+async function doLogin(e){
+  e.preventDefault(); clearE();
+  var email=v('le'), pass=v('lp'), ok=true;
+  if(!email||!/\S+@\S+\.\S+/.test(email)){ showE('lee','le'); ok=false; }
+  if(!pass){ showE('lpe','lp'); ok=false; }
+  if(!ok) return;
+  if(!sb){ demo(email); return; }
+  ldBtn('blg',true);
+  try{
+    var {data,error} = await sb.auth.signInWithPassword({email,password:pass});
+    if(error) throw error;
+    saveUser(data.user); msg('ok','✓ Welcome back!'); setTimeout(()=>location.href='chat.html',1100);
+  }catch(e){
+    var m=e.message||'';
+    if(m.includes('Invalid login')) msg('err','❌ Wrong email or password.');
+    else if(m.includes('not confirmed')) msg('err','📧 Please verify your email first.');
+    else msg('err','❌ '+m);
+    ldBtn('blg',false);
+  }
+}
+
+// ── EMAIL SIGNUP ───────────────────────────────────────
+async function doSignup(e){
+  e.preventDefault(); clearE();
+  var name=v('sn'), email=v('se'), pass=v('sp'), ok=true;
+  if(!name){ showE('sne','sn'); ok=false; }
+  if(!email||!/\S+@\S+\.\S+/.test(email)){ showE('see','se'); ok=false; }
+  if(pass.length<8){ showE('spe','sp'); ok=false; }
+  if(!ok) return;
+  if(!sb){ demo(email,name); return; }
+  ldBtn('bsg',true);
+  try{
+    var {data,error} = await sb.auth.signUp({email,password:pass,options:{data:{full_name:name},emailRedirectTo:SITE+'/login.html'}});
+    if(error) throw error;
+    if(data.user&&data.user.identities&&!data.user.identities.length)
+      msg('err','❌ This email is already registered. Try signing in.');
+    else
+      msg('ok','✓ Account created! Check your email to verify your account.');
+  }catch(e){
+    if(e.message.includes('already')) msg('err','❌ Email already registered. Try signing in.');
+    else msg('err','❌ '+e.message);
+  }
+  ldBtn('bsg',false);
+}
+
+// ── FORGOT ─────────────────────────────────────────────
+async function doForgot(e){
+  e.preventDefault(); clearE();
+  var email=v('fe2');
+  if(!email||!/\S+@\S+\.\S+/.test(email)){ showE('fee','fe2'); return; }
+  var btn=e.target.querySelector('.btn');
+  btn.classList.add('ld'); btn.disabled=true;
+  if(!sb){ msg('ok','✓ Reset link sent (demo).'); btn.classList.remove('ld'); btn.disabled=false; return; }
+  try{
+    var {error} = await sb.auth.resetPasswordForEmail(email,{redirectTo:SITE+'/login.html?reset=1'});
+    if(error) throw error;
+    msg('ok','✓ Reset link sent to '+email+'. Check your inbox!');
+    sw('login');
+  }catch(e){ msg('err','❌ '+e.message); }
+  btn.classList.remove('ld'); btn.disabled=false;
+}
+
+// ── DEMO MODE ──────────────────────────────────────────
+function demo(email,name){
+  ldBtn('blg',true); ldBtn('bsg',true);
+  setTimeout(()=>{
+    saveUser({email,user_metadata:{full_name:name||email.split('@')[0]},demo:true});
+    msg('ok','✓ Demo sign-in successful! Redirecting…');
+    setTimeout(()=>location.href='chat.html',1100);
+  },1200);
+}
+
+// ── SETUP ──────────────────────────────────────────────
+function openSetup(){ document.getElementById('ov').classList.add('show'); }
+function skipSetup(){
+  document.getElementById('ov').classList.remove('show');
+  msg('info','Running in demo mode. Social login requires Supabase setup.');
+}
+function saveS1(){
+  var url=document.getElementById('cfgUrl').value.trim();
+  var key=document.getElementById('cfgKey').value.trim();
+  if(!url||!url.includes('supabase')){ alert('Enter a valid Supabase URL (https://xxxx.supabase.co)'); return; }
+  if(!key||key.length<20){ alert('Enter a valid Supabase Key.'); return; }
+  SB_URL=url; SB_KEY=key;
+  localStorage.setItem('ob_url',url); localStorage.setItem('ob_key',key);
+  initSB();
+  document.getElementById('s1').classList.remove('show');
+  document.getElementById('s2').classList.add('show');
+}
+function saveS2(){
+  var site=document.getElementById('cfgSite').value.trim();
+  if(site){ SITE=site; localStorage.setItem('ob_site',site); }
+  document.getElementById('ov').classList.remove('show');
+  document.getElementById('cfgNotice').classList.add('hide'); // auto-hidden
+  msg('ok','✓ Supabase configured! You can now sign in.');
+}
+
+// ── UI HELPERS ─────────────────────────────────────────
+function sw(t){
+  document.getElementById('tl').classList.toggle('active',t==='login');
+  document.getElementById('ts').classList.toggle('active',t==='signup');
+  document.getElementById('lf').style.display  = t==='login'  ?'block':'none';
+  document.getElementById('sf').style.display  = t==='signup' ?'block':'none';
+  document.getElementById('ff').style.display  = 'none';
+  document.getElementById('socDiv').style.display = 'block';
+  clearAll();
+}
+function showForgot(){
+  document.getElementById('lf').style.display='none';
+  document.getElementById('ff').style.display='block';
+  document.getElementById('socDiv').style.display='none';
+  ['tl','ts'].forEach(x=>document.getElementById(x).classList.remove('active'));
+  clearAll();
+}
+function tpw(id,btn){
+  var i=document.getElementById(id);
+  i.type=i.type==='password'?'text':'password';
+  btn.textContent=i.type==='password'?'👁':'🔒';
+}
+function pwStr(pw){
+  var f=document.getElementById('pwf'),l=document.getElementById('pwl'),s=0;
+  if(pw.length>=8)s++; if(pw.length>=12)s++;
+  if(/[A-Z]/.test(pw))s++; if(/[0-9]/.test(pw))s++;
+  if(/[^A-Za-z0-9]/.test(pw))s++;
+  var lv=[{p:'0',c:'transparent',t:''},{p:'25',c:'#e55555',t:'Weak'},{p:'50',c:'#f0a020',t:'Fair'},{p:'75',c:'#4a7fd4',t:'Good'},{p:'100',c:'#55aa77',t:'Strong'}];
+  var x=lv[Math.min(s,4)];
+  f.style.width=x.p+'%'; f.style.background=x.c;
+  l.textContent=x.t; l.style.color=x.c;
+}
+function msg(type,text){
+  clearAll();
+  var m={'ok':'aok','err':'aerr','info':'ainfo'}[type];
+  var el=document.getElementById(m); if(!el)return;
+  el.textContent=text; el.classList.add('show');
+}
+function clearAll(){
+  ['aok','aerr','ainfo'].forEach(id=>{var e=document.getElementById(id);if(e){e.classList.remove('show');e.textContent='';}});
+}
+function showE(eid,iid){
+  document.getElementById(eid)?.classList.add('show');
+  document.getElementById(iid)?.classList.add('err');
+}
+function clearE(){
+  document.querySelectorAll('.fe').forEach(e=>e.classList.remove('show'));
+  document.querySelectorAll('.fi').forEach(i=>i.classList.remove('err'));
+}
+function v(id){ return (document.getElementById(id)||{}).value?.trim()||''; }
+function ld(id,s){ var b=document.getElementById(id); if(!b)return; b.disabled=s; b.classList.toggle('ld',s); }
+function ldBtn(id,s){ var b=document.getElementById(id); if(!b)return; b.disabled=s; b.classList.toggle('ld',s); }
+function saveUser(u){ try{ localStorage.setItem('ob_user',JSON.stringify(u)); }catch(e){} }
+</script>
+</body>
+</html>

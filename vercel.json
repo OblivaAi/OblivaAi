@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "builds": [
+    { "src": "*.html", "use": "@vercel/static" }
+  ],
+  "routes": [
+    { "src": "/chat", "dest": "/chat.html" },
+    { "src": "/login", "dest": "/login.html" },
+    { "src": "/models", "dest": "/models.html" },
+    { "src": "/docs", "dest": "/docs.html" },
+    { "src": "/(.*)", "dest": "/$1" }
+  ]
+}
